@@ -27,6 +27,7 @@ import { useBusTrack } from "./context";
 import { TripChart, UtilizationChart } from "./charts";
 import {
   initialBuses,
+  routes,
   filterBuses,
   fleetMetrics,
   statusLabels,
@@ -35,7 +36,6 @@ import {
   type BusRecord,
 } from "@/lib/bustrack-data";
 import { exportReport } from "./dialogs";
-import fleetPhoto from "@/assets/university-fleet.asset.json";
 import busPhoto from "@/assets/Bus.jpg";
 const FleetMap = lazy(() => import("./fleet-map"));
 export function MapPanel() {
@@ -618,7 +618,7 @@ export function Dashboard() {
         <RoutesPanel />
         <ActivityPanel />
         <section className="panel fleet-feature">
-          <img src={fleetPhoto.url} alt="أسطول حافلات النقل الجامعي" />
+          <img src={busPhoto} alt="أسطول حافلات النقل الجامعي" />
           <div className="fleet-feature-content">
             <span className="text-[9px] text-primary">أسطولنا، مسؤوليتنا</span>
             <h3>رحلات آمنة. كل يوم.</h3>

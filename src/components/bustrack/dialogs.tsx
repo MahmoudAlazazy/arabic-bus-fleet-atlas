@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useBusTrack } from "./context";
 import { routes, statusLabels, assignDriver, type BusRecord } from "@/lib/bustrack-data";
-import fleetPhoto from "@/assets/university-fleet.asset.json";
+import busPhoto from "@/assets/Bus.jpg";
 export function exportReport(buses: BusRecord[]) {
   const fix = (v: string) => { try { return decodeURIComponent(escape(v)); } catch { return v; } };
   const esc = (v: string | number) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -374,7 +374,7 @@ export function ActionDialogs() {
           {details && (
             <>
               <img
-                src={fleetPhoto.url}
+                src={busPhoto}
                 alt="حافلة النقل الجامعي"
                 className="w-full aspect-video object-cover rounded-md"
               />

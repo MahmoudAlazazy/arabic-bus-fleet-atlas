@@ -339,13 +339,9 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
 }
 export function BusTrackShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
-  const [authenticated, setAuthenticated] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const stored = window.localStorage.getItem("bustrack-authenticated") === "true"
-      || window.sessionStorage.getItem("bustrack-authenticated") === "true";
-    console.info("[BusTrack][auth] initial-read", { stored, path: window.location.pathname });
-    return stored;
-  });
+  // Keep the first server and client render identical. Storage is only
+  // available after hydration, so it is read in the effect below.
+  const [authenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
     const stored = window.localStorage.getItem("bustrack-authenticated") === "true"
