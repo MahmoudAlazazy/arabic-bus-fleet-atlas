@@ -33,6 +33,9 @@ jobs:
       - name: Build application
         run: npm run build:pages
 
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Prepare Pages artifact
         shell: bash
         run: |
