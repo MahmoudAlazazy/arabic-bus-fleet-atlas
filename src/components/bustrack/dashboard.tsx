@@ -21,6 +21,8 @@ import {
   Check,
   Navigation,
   MapPin,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBusTrack } from "./context";
@@ -40,8 +42,9 @@ import busPhoto from "@/assets/Bus.jpg";
 const FleetMap = lazy(() => import("./fleet-map"));
 export function MapPanel() {
   const { buses, setDetails } = useBusTrack();
+  const [expanded, setExpanded] = useState(false);
   return (
-    <section className="panel">
+    <section className={`panel map-panel ${expanded ? "map-panel-expanded" : ""}`}>
       <div className="panel-heading">
         <div>
           <h2>التتبع المباشر للأسطول</h2>
@@ -52,6 +55,16 @@ export function MapPanel() {
             <i className="status-dot" />
             مباشر
           </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            title={expanded ? "تصغير الخريطة" : "توسيع الخريطة"}
+            aria-label={expanded ? "تصغير الخريطة" : "توسيع الخريطة"}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </Button>
           <Button variant="ghost" size="sm" asChild className="h-6 p-0 text-[10px]">
             <Link to="/$module" params={{ module: "tracking" }}>
               عرض الخريطة
