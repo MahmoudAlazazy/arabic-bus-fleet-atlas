@@ -340,17 +340,33 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
   );
 }
 export function BusTrackShell({ children }: { children: React.ReactNode }) {
-  const [authenticated, setAuthenticated] = useState(false);
+  const [authenticated, setAuthenticated] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const stored = window.localStorage.getItem("bustrack-authenticated") === "true";
+    console.info("[BusTrack][auth] initial-read", { stored, path: window.location.pathname });
+    return stored;
+  });
 
   useEffect(() => {
-    setAuthenticated(window.localStorage.getItem("bustrack-authenticated") === "true");
+    const stored = window.localStorage.getItem("bustrack-authenticated") === "true";
+    console.info("[BusTrack][auth] mount-check", { stored, path: window.location.pathname });
+    setAuthenticated(stored);
   }, []);
+
+  useEffect(() => {
+    console.info("[BusTrack][auth] state-changed", {
+      authenticated,
+      path: window.location.pathname,
+      time: new Date().toISOString(),
+    });
+  }, [authenticated]);
 
   return (
     <BusTrackProvider>
       {authenticated ? (
         <ShellContent
           onLogout={() => {
+            console.info("[BusTrack][auth] logout");
             window.localStorage.removeItem("bustrack-authenticated");
             setAuthenticated(false);
           }}
@@ -360,8 +376,13 @@ export function BusTrackShell({ children }: { children: React.ReactNode }) {
       ) : (
         <LoginScreen
           onLogin={() => {
+            console.info("[BusTrack][auth] login:write-storage:start");
             window.localStorage.setItem("bustrack-authenticated", "true");
+            console.info("[BusTrack][auth] login:write-storage:done", {
+              stored: window.localStorage.getItem("bustrack-authenticated"),
+            });
             setAuthenticated(true);
+            console.info("[BusTrack][auth] login:set-state-called");
           }}
         />
       )}

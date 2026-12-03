@@ -861,6 +861,7 @@
 .login-submit { position: relative; overflow: hidden; }
 .login-submit::after { content: ""; position: absolute; top: -40%; bottom: -40%; left: -35%; width: 20%; transform: rotate(22deg); background: rgba(255,255,255,.52); filter: blur(8px); animation: button-shimmer 5.5s ease-in-out infinite; }
 .login-card { animation: luxury-card-in 1s cubic-bezier(.2,.8,.2,1) both !important; }
+.login-card { filter: none !important; }
 .login-form-panel { animation: form-panel-in .9s .25s cubic-bezier(.2,.8,.2,1) both; }
 .login-stats { animation: content-rise .8s .8s both; }
 .login-submit:hover { box-shadow: 0 14px 30px rgba(214, 146, 35, .38); }
@@ -870,7 +871,7 @@
 @keyframes particle-float { 0%, 100% { opacity: .18; transform: translate3d(0, 8px, 0) scale(.9); } 50% { opacity: .8; transform: translate3d(8px, -18px, 0) scale(1.25); } }
 @keyframes wave-flow { 0%, 100% { transform: rotate(-8deg) translateX(-2%); } 50% { transform: rotate(-6deg) translateX(4%) translateY(-8px); } }
 @keyframes button-shimmer { 0%, 45% { left: -35%; opacity: 0; } 52% { opacity: 1; } 65%, 100% { left: 125%; opacity: 0; } }
-@keyframes luxury-card-in { from { opacity: 0; transform: translateY(28px) scale(.96); filter: blur(5px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+@keyframes luxury-card-in { from { opacity: 0; transform: translateY(28px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes form-panel-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
 @media (max-width: 760px) {
   .login-card { min-height: auto; }

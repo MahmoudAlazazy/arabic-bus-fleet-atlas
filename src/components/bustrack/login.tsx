@@ -7,7 +7,19 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "");
+    const startedAt = performance.now();
+    console.info("[BusTrack][login] submit:start", {
+      email,
+      hasPassword: Boolean(form.get("password")),
+      path: window.location.pathname,
+      authenticatedBeforeSubmit: window.localStorage.getItem("bustrack-authenticated"),
+    });
     onLogin();
+    console.info("[BusTrack][login] submit:onLogin-called", {
+      elapsedMs: Math.round(performance.now() - startedAt),
+    });
   };
 
   return (
