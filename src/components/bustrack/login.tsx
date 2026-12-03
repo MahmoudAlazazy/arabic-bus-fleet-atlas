@@ -1,22 +1,37 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import busPhoto from "@/assets/Bus.jpg";
 
-export function LoginScreen({ onLogin }: { onLogin: () => void }) {
+export function LoginScreen({ onLogin }: { onLogin: (rememberMe: boolean) => void }) {
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+
+  useEffect(() => {
+    // Remove credentials that may have been left in the address bar by an older
+    // GET-based version of the form. Passwords must never remain in the URL.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("password") || url.searchParams.has("email")) {
+      url.searchParams.delete("password");
+      url.searchParams.delete("email");
+      window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "");
     const startedAt = performance.now();
     console.info("[BusTrack][login] submit:start", {
-      email,
       hasPassword: Boolean(form.get("password")),
       path: window.location.pathname,
       authenticatedBeforeSubmit: window.localStorage.getItem("bustrack-authenticated"),
     });
-    onLogin();
+    // Keep the address bar free of any form fields, including credentials.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("password");
+    url.searchParams.delete("email");
+    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+    onLogin(rememberMe);
     console.info("[BusTrack][login] submit:onLogin-called", {
       elapsedMs: Math.round(performance.now() - startedAt),
     });
@@ -76,7 +91,7 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
                 </button>
               </div>
             </label>
-            <div className="login-options"><label className="login-check"><input type="checkbox" /> تذكرني</label><button type="button">نسيت كلمة المرور؟</button></div>
+            <div className="login-options"><label className="login-check"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /> تذكرني</label><button type="button">نسيت كلمة المرور؟</button></div>
             <button className="login-submit" type="submit">دخول إلى المنظومة <ArrowLeft size={18} /></button>
           </form>
           <div className="login-secure"><ShieldCheck size={16} /> اتصال آمن ومشفّر لحماية بياناتك</div>

@@ -340,13 +340,15 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
 export function BusTrackShell({ children }: { children: React.ReactNode }) {
   const [authenticated, setAuthenticated] = useState(() => {
     if (typeof window === "undefined") return false;
-    const stored = window.localStorage.getItem("bustrack-authenticated") === "true";
+    const stored = window.localStorage.getItem("bustrack-authenticated") === "true"
+      || window.sessionStorage.getItem("bustrack-authenticated") === "true";
     console.info("[BusTrack][auth] initial-read", { stored, path: window.location.pathname });
     return stored;
   });
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("bustrack-authenticated") === "true";
+    const stored = window.localStorage.getItem("bustrack-authenticated") === "true"
+      || window.sessionStorage.getItem("bustrack-authenticated") === "true";
     console.info("[BusTrack][auth] mount-check", { stored, path: window.location.pathname });
     setAuthenticated(stored);
   }, []);
@@ -366,6 +368,7 @@ export function BusTrackShell({ children }: { children: React.ReactNode }) {
           onLogout={() => {
             console.info("[BusTrack][auth] logout");
             window.localStorage.removeItem("bustrack-authenticated");
+            window.sessionStorage.removeItem("bustrack-authenticated");
             setAuthenticated(false);
           }}
         >
@@ -373,9 +376,12 @@ export function BusTrackShell({ children }: { children: React.ReactNode }) {
         </ShellContent>
       ) : (
         <LoginScreen
-          onLogin={() => {
+          onLogin={(rememberMe) => {
             console.info("[BusTrack][auth] login:write-storage:start");
-            window.localStorage.setItem("bustrack-authenticated", "true");
+            const storage = rememberMe ? window.localStorage : window.sessionStorage;
+            const otherStorage = rememberMe ? window.sessionStorage : window.localStorage;
+            otherStorage.removeItem("bustrack-authenticated");
+            storage.setItem("bustrack-authenticated", "true");
             console.info("[BusTrack][auth] login:write-storage:done", {
               stored: window.localStorage.getItem("bustrack-authenticated"),
             });

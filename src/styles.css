@@ -1678,3 +1678,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep the login screen static for faster rendering. */
+.login-screen,
+.login-screen *,
+.login-screen *::before,
+.login-screen *::after {
+  animation: none !important;
+  transition: none !important;
+}
