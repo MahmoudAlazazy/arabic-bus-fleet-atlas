@@ -18,7 +18,6 @@ import {
   Bell,
   PanelRightClose,
   PanelRightOpen,
-  Plus,
   LogOut,
   GraduationCap,
   ShieldCheck,
@@ -318,16 +317,6 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                 </div>
               )}
             </div>
-            <Button
-              variant="subtle"
-              size="icon"
-              title="إضافة حافلة"
-              aria-label="إضافة حافلة"
-              className="hidden xl:inline-flex"
-              onClick={() => setAction("bus")}
-            >
-              <Plus />
-            </Button>
           </div>
         </header>
         {children}

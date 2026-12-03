@@ -16,6 +16,9 @@ import {
   Phone,
   Mail,
   GraduationCap,
+  Inbox,
+  Paperclip,
+  MoreHorizontal,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -190,7 +193,7 @@ function Users({ module }: { module: string }) {
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState<string | null>(null);
   const records = [
-    { name: "سارة أحمد", id: "STU-1001", type: "student", label: "طالب", route: "مدينة نصر" },
+    { name: "محمود العزازي", id: "STU-1001", type: "student", label: "طالب", route: "مدينة نصر" },
     { name: "محمد عبد الله", id: "STU-1002", type: "student", label: "طالب", route: "الهرم" },
     { name: "نور مصطفى", id: "STU-1003", type: "student", label: "طالب", route: "المهندسين" },
     {
@@ -446,72 +449,36 @@ function Settings() {
   );
 }
 function Support() {
-  const [sent, setSent] = useState(false);
+  const [activeTicket, setActiveTicket] = useState("BT-1040");
+  const [reply, setReply] = useState("");
+  const [sentReply, setSentReply] = useState("");
+  const [replied, setReplied] = useState(false);
+  const [search, setSearch] = useState("");
+  const tickets = [
+    { id: "BT-1040", name: "محمود العزازي", role: "مشرف النقل · كلية الهندسة", subject: "تحديث بيانات الحافلة BUS-019", message: "نحتاج إلى تحديث بيانات الحافلة بعد تغيير السائق والموقف التابع لها.", time: "١٠:٤٨ ص", status: "مفتوح", initials: "م ع", color: "bg-blue-100 text-blue-700" },
+    { id: "BT-1038", name: "سارة محمد", role: "مسؤولة تشغيل · المدينة الجامعية", subject: "الاستفسار عن تقرير الرحلات", message: "هل يمكن إضافة تقرير الرحلات اليومية بصيغة Excel؟", time: "٩:٢٢ ص", status: "قيد المراجعة", initials: "س م", color: "bg-rose-100 text-rose-700" },
+    { id: "BT-1031", name: "محمود حسن", role: "مشرف الأسطول · فرع الجيزة", subject: "تحديث بيانات السائق", message: "تم تعديل بيانات السائق ولكنها لا تظهر في شاشة التعيين.", time: "أمس", status: "مغلق", initials: "م ح", color: "bg-amber-100 text-amber-700" },
+  ];
+  const visibleTickets = tickets.filter((ticket) => `${ticket.name} ${ticket.subject}`.includes(search));
+  const ticket = tickets.find((item) => item.id === activeTicket) ?? tickets[0];
   return (
-    <div className="dashboard-lower">
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>تواصل مع فريق الدعم</h2>
+    <div className="grid lg:grid-cols-[340px_1fr] gap-0 panel overflow-hidden min-h-[620px]" dir="rtl">
+      <section className="border-l bg-muted/15">
+        <div className="panel-heading flex-wrap gap-3"><div className="w-full"><div className="relative"><Search className="absolute right-3 top-2.5 text-muted-foreground" size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-full border bg-background py-2 pr-9 pl-3 text-xs" placeholder="البحث في المحادثات" /></div></div>
+          <div><h2>صندوق الدعم الفني</h2><p className="text-xs text-muted-foreground mt-1">إدارة طلبات الدعم والرد على المستخدمين</p></div>
         </div>
-        {sent ? (
-          <div className="p-12 text-center">
-            <Check size={40} className="text-success mx-auto mb-5" />
-            <h3 className="font-semibold">تم تسجيل طلب الدعم</h3>
-            <p className="text-muted-foreground text-xs mt-2">رقم الطلب: BT-2026-1042</p>
-            <Button variant="outline" className="mt-6" onClick={() => setSent(false)}>
-              طلب جديد
-            </Button>
-          </div>
-        ) : (
-          <form
-            className="p-5 grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSent(true);
-              toast.success("تم تسجيل طلب الدعم في جلسة العرض");
-            }}
-          >
-            <label className="field">
-              الموضوع
-              <input required placeholder="عنوان الطلب" />
-            </label>
-            <label className="field">
-              الفئة
-              <select>
-                <option>مشكلة تشغيلية</option>
-                <option>مشكلة تقنية</option>
-                <option>استفسار عام</option>
-              </select>
-            </label>
-            <label className="field">
-              تفاصيل الطلب
-              <textarea required rows={5} placeholder="اكتب تفاصيل طلبك..." />
-            </label>
-            <Button type="submit">
-              <Send />
-              إرسال الطلب
-            </Button>
-          </form>
-        )}
+        <div className="p-5 grid gap-3">
+          {visibleTickets.map((item) => <button key={item.id} type="button" onClick={() => { setActiveTicket(item.id); setReplied(false); }} className={`text-right border rounded-xl p-4 transition-colors ${activeTicket === item.id ? "border-primary bg-primary/5" : "hover:bg-muted/40"}`}>
+            <div className="flex items-start gap-3"><div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold shrink-0">{item.initials}</div><div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><strong className="text-sm truncate">{item.subject}</strong><span className={`badge shrink-0 ${item.status === "مفتوح" ? "available" : ""}`}>{item.status}</span></div><p className="text-xs text-muted-foreground mt-1">{item.name} · {item.role}</p><p className="text-xs mt-3 line-clamp-1">{item.message}</p><div className="flex justify-between text-[11px] text-muted-foreground mt-3"><span>{item.id} · {item.time}</span><span>{item.status}</span></div></div></div>
+          </button>)}
+        </div>
       </section>
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>طلبات الدعم الأخيرة</h2>
-        </div>
-        <div className="p-5 space-y-5">
-          {[
-            ["BT-1040", "تحديث بيانات الحافلة BUS-019", "تم الحل"],
-            ["BT-1038", "استفسار عن تقرير الرحلات", "قيد المراجعة"],
-            ["BT-1031", "تحديث بيانات السائق", "تم الحل"],
-          ].map(([id, title, status]) => (
-            <div key={id} className="border-b pb-5">
-              <div className="flex justify-between">
-                <strong className="text-xs">{title}</strong>
-                <span className="badge">{status}</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">{id} · ٢ ديسمبر ٢٠٢٦</p>
-            </div>
-          ))}
+      <section className="flex h-full min-h-[620px] flex-col min-w-0 bg-background">
+        <div className="panel-heading"><div className="flex items-center gap-3"><div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">{ticket.initials}</div><div><h2>{ticket.name}</h2><p className="text-xs text-muted-foreground mt-1">{ticket.role} · متصل الآن</p></div></div><span className="badge available">{ticket.status}</span></div>
+        <div className="p-5 flex flex-1 flex-col justify-between gap-4 min-h-0">
+          <div className="flex gap-3"><div className="size-9 rounded-full bg-muted flex items-center justify-center text-xs font-semibold shrink-0">{ticket.initials}</div><div className="rounded-2xl rounded-tr-sm bg-muted/60 p-4 max-w-2xl"><div className="flex justify-between gap-6 text-xs font-semibold"><span>{ticket.name}</span><span className="text-muted-foreground font-normal">اليوم، ١٠:٤٨ ص</span></div><p className="text-sm mt-2 leading-6">{ticket.message}</p></div></div>
+          {replied && <div className="flex gap-3 flex-row-reverse"><div className="size-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold shrink-0">أ م</div><div className="rounded-2xl rounded-tl-sm bg-primary text-primary-foreground p-4 max-w-2xl"><p className="text-sm leading-6">{sentReply}</p></div></div>}
+          <form className="border-t pt-5 mt-6" onSubmit={(e) => { e.preventDefault(); if (!reply.trim()) return; setSentReply(reply.trim()); setReplied(true); setReply(""); toast.success("تم إرسال الرد وتحديث المحادثة"); }}><div className="rounded-2xl border border-primary/15 bg-background shadow-[0_8px_30px_rgba(15,23,42,0.08)] overflow-hidden focus-within:border-primary/40 focus-within:shadow-[0_8px_30px_rgba(37,99,235,0.12)] transition-all"><div className="flex items-center gap-2 px-4 pt-2"><span className="size-2 rounded-full bg-emerald-500" /><span className="text-[11px] font-semibold text-foreground">الرد على الطلب</span><span className="text-[10px] text-muted-foreground mr-auto">متاح الآن</span></div><textarea aria-label="اكتب ردك للمستخدم" value={reply} onChange={(e) => setReply(e.target.value)} rows={1} className="w-full h-11 min-h-0 resize-none border-0 bg-transparent px-4 py-1 text-sm leading-7 outline-none placeholder:text-muted-foreground/60" placeholder="اكتب رسالتك هنا..." /><div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-3 py-1.5"><Button type="button" variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:bg-background" aria-label="إرفاق ملف"><Paperclip size={17} /></Button><span className="text-[10px] text-muted-foreground">يمكنك إرفاق صورة أو ملف</span><div className="mr-auto flex items-center gap-2"><Button type="button" variant="outline" size="sm" className="rounded-full px-4" onClick={() => toast.success("تم إغلاق الطلب")}>إغلاق الطلب</Button><Button type="submit" size="sm" className="rounded-full px-5 shadow-md shadow-primary/20"><Send size={15} /> إرسال الرد</Button></div></div></div><p className="text-[10px] text-muted-foreground mt-2 px-2">Enter للإرسال · Shift + Enter لسطر جديد</p></form>
         </div>
       </section>
     </div>
@@ -524,9 +491,9 @@ function Profile() {
         <h2>الملف الشخصي</h2>
       </div>
       <div className="p-6 flex items-start gap-6">
-        <img src={adminPhoto.url} alt="أحمد محمود" className="size-24 rounded-full object-cover" />
+        <img src={adminPhoto.url} alt="محمود العزازي" className="size-24 rounded-full object-cover" />
         <div>
-          <h2 className="text-xl font-semibold">أحمد محمود</h2>
+          <h2 className="text-xl font-semibold">محمود العزازي</h2>
           <span className="badge mt-3">
             <ShieldCheck size={13} />
             المدير العام
@@ -538,7 +505,7 @@ function Profile() {
             </div>
             <div>
               <span>المؤسسة</span>
-              <strong>جامعة القاهرة</strong>
+              <strong>جامعة سوهاج</strong>
             </div>
           </div>
           <Button variant="outline" asChild>

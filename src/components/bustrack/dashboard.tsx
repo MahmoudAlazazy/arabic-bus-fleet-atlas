@@ -522,7 +522,7 @@ export function Dashboard() {
             <span>نظرة عامة</span>
           </div>
           <h1>
-            صباح الخير، أحمد <span className="text-primary">.</span>
+            صباح الخير، محمود العزازي <span className="text-primary">.</span>
           </h1>
           <p>كل شيء تحت السيطرة. إليك نظرة على منظومة النقل الجامعي اليوم.</p>
         </div>

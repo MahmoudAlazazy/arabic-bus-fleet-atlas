@@ -74,6 +74,10 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 14px;
+    font-weight: 700;
+  }
+  body * {
+    font-weight: 700 !important;
   }
   button,
   input,
@@ -163,6 +167,7 @@
 .nav-group-title {
   color: var(--muted-foreground);
   font-size: 10px;
+  font-weight: 700;
   padding: 0 13px;
   margin: 19px 0 9px;
 }
@@ -178,6 +183,7 @@
   text-decoration: none;
   border-radius: 6px;
   font-size: 12px;
+  font-weight: 700;
   position: relative;
   min-height: 42px;
   margin: 3px 0;
@@ -213,6 +219,7 @@
 .nav-count {
   margin-right: auto;
   font-size: 10px;
+  font-weight: 700;
   background: var(--muted);
   border-radius: 4px;
   padding: 0 6px;
@@ -237,6 +244,7 @@
   align-items: center;
   gap: 7px;
   font-size: 10px;
+  font-weight: 700;
   color: var(--muted-foreground);
   padding: 12px;
   background: var(--background);

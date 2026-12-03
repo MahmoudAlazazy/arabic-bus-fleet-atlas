@@ -29,7 +29,7 @@ export const initialBuses: BusRecord[] = [
   {
     id: "BUS-024",
     plate: "أ ب ج ١٢٣٤",
-    driver: "أحمد محمد",
+    driver: "محمود العزازي",
     route: "R-01",
     status: "active",
     seats: 48,
@@ -79,7 +79,7 @@ export const initialBuses: BusRecord[] = [
   {
     id: "BUS-019",
     plate: "ر ت ف ٢٤٦٨",
-    driver: "حسام أحمد",
+    driver: "محمود العزازي",
     route: "R-03",
     status: "offline",
     seats: 48,
@@ -127,12 +127,12 @@ export const routes: RouteRecord[] = [
   },
 ];
 export const drivers = [
-  "أحمد محمد",
+  "محمود العزازي",
   "محمود علي",
   "محمد حسن",
   "خالد إبراهيم",
   "عمر مصطفى",
-  "حسام أحمد",
+  "محمود العزازي",
 ];
 export const alerts = [
   {
