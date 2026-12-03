@@ -338,6 +338,7 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
   );
 }
 export function BusTrackShell({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
   const [authenticated, setAuthenticated] = useState(() => {
     if (typeof window === "undefined") return false;
     const stored = window.localStorage.getItem("bustrack-authenticated") === "true"
@@ -386,6 +387,7 @@ export function BusTrackShell({ children }: { children: React.ReactNode }) {
               stored: window.localStorage.getItem("bustrack-authenticated"),
             });
             setAuthenticated(true);
+            void navigate({ to: "/" });
             console.info("[BusTrack][auth] login:set-state-called");
           }}
         />
