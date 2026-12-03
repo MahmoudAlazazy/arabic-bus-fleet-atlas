@@ -8,6 +8,12 @@ function record(error: unknown) {
   lastCapturedError = { error, at: Date.now() };
 }
 
+export function isClientDisconnect(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as Error & { code?: string }).code;
+  return code === "ECONNRESET" || error.message === "aborted";
+}
+
 // h3's HTTPError serializes to {"status":500,"unhandled":true,"message":"HTTPError"} —
 // no stack, no cause — so a plain console.error(error) reaches the log pipeline with
 // the failure detail stripped. Expand Error-like args into a string that keeps the
@@ -54,6 +60,9 @@ function isErrorLike(value: unknown): value is Error {
 // recorded for consumeLastCapturedError and expanded before serialization.
 const originalConsoleError = console.error.bind(console);
 console.error = (...args: unknown[]) => {
+  // A browser is allowed to cancel an in-flight SSR request during navigation
+  // or refresh. Node/h3 reports that as `aborted`; it is not an app failure.
+  if (args.some(isClientDisconnect)) return;
   const expanded = args.map((arg) => {
     if (!isErrorLike(arg)) return arg;
     record(arg);

@@ -7,6 +7,32 @@ import { useBusTrack } from "./context";
 import { routes, statusLabels, assignDriver, type BusRecord } from "@/lib/bustrack-data";
 import fleetPhoto from "@/assets/university-fleet.asset.json";
 export function exportReport(buses: BusRecord[]) {
+  const fixArabic = (value: string) => {
+    try { return decodeURIComponent(escape(value)); } catch { return value; }
+  };
+  const escapeXml = (value: string | number) => String(value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;").replace(/'/g, "&apos;");
+  const counts = buses.reduce((acc, bus) => {
+    acc[bus.status] += 1;
+    return acc;
+  }, { active: 0, available: 0, maintenance: 0, offline: 0 } as Record<BusRecord["status"], number>);
+  const rows = buses.slice().sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).map((bus, index) => `
+    <Row><Cell ss:StyleID="cellCenter"><Data ss:Type="Number">${index + 1}</Data></Cell><Cell ss:StyleID="cellCode"><Data ss:Type="String">${escapeXml(bus.id)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(bus.plate))}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(bus.driver))}</Data></Cell><Cell ss:StyleID="cellCode"><Data ss:Type="String">${escapeXml(bus.route)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(statusLabels[bus.status]))}</Data></Cell><Cell ss:StyleID="cellCenter"><Data ss:Type="Number">${bus.seats}</Data></Cell></Row>`).join("");
+  const report = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles>
+    <Style ss:ID="Default"><Font ss:FontName="Arial" ss:Size="10"/><Alignment ss:Vertical="Center"/></Style><Style ss:ID="title"><Font ss:FontName="Arial" ss:Size="18" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#14213D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="subtitle"><Font ss:FontName="Arial" ss:Color="#6B7280"/><Alignment ss:Horizontal="Right"/></Style><Style ss:ID="kpiLabel"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#B08D57" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="kpiValue"><Font ss:Size="16" ss:Bold="1" ss:Color="#14213D"/><Interior ss:Color="#F5F1EA" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F3A5F" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="cell"><Alignment ss:Horizontal="Right"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5E7EB"/></Borders></Style><Style ss:ID="cellCenter"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5E7EB"/></Borders></Style><Style ss:ID="cellCode"><Font ss:Color="#1F3A5F" ss:Bold="1"/><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5E7EB"/></Borders></Style></Styles>
+  <Worksheet ss:Name="ملخص الأسطول"><Table><Column ss:Width="150"/><Column ss:Width="110"/><Column ss:Width="150"/><Column ss:Width="110"/><Row ss:Height="36"><Cell ss:MergeAcross="3" ss:StyleID="title"><Data ss:Type="String">${escapeXml(fixArabic("تقرير أسطول BusTrack"))}</Data></Cell></Row><Row><Cell ss:MergeAcross="3" ss:StyleID="subtitle"><Data ss:Type="String">${escapeXml(fixArabic("تقرير تشغيلي منظم · تم الإنشاء في ") + new Intl.DateTimeFormat("ar-EG", { dateStyle: "full", timeStyle: "short" }).format(new Date()))}</Data></Cell></Row><Row ss:Height="26"><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("إجمالي الحافلات"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${buses.length}</Data></Cell><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("في الخدمة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.active}</Data></Cell></Row><Row ss:Height="26"><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("متاحة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.available}</Data></Cell><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("تحتاج صيانة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.maintenance}</Data></Cell></Row><Row ss:Height="26"><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("خارج الخدمة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.offline}</Data></Cell></Row></Table></Worksheet><Worksheet ss:Name="تفاصيل الأسطول"><Table><Column ss:Width="45"/><Column ss:Width="90"/><Column ss:Width="145"/><Column ss:Width="160"/><Column ss:Width="70"/><Column ss:Width="110"/><Column ss:Width="65"/><Row ss:Height="36"><Cell ss:MergeAcross="6" ss:StyleID="title"><Data ss:Type="String">${escapeXml(fixArabic("تفاصيل الحافلات"))}</Data></Cell></Row><Row ss:Height="28">${["م", "رقم الحافلة", "رقم اللوحة", "السائق", "الخط", "الحالة", "السعة"].map((label) => `<Cell ss:StyleID="header"><Data ss:Type="String">${escapeXml(fixArabic(label))}</Data></Cell>`).join("")}</Row>${rows}</Table></Worksheet></Workbook>`;
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "BusTrack-fleet-report.xls";
+  a.click();
+  URL.revokeObjectURL(url);
+  toast.success("تم تنزيل تقرير الأسطول بصيغة Excel منسقة");
+}
+
+// Kept as a fallback reference for the legacy CSV format.
+function exportLegacyCsvReport(buses: BusRecord[]) {
   const csv =
     "\uFEFF" +
     [
