@@ -29,7 +29,6 @@ import {
   initialBuses,
   filterBuses,
   fleetMetrics,
-  routes,
   statusLabels,
   alerts,
   activities,
@@ -328,6 +327,7 @@ export function AlertsPanel() {
 }
 export function RoutesPanel({ full = false }: { full?: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const { routes } = useBusTrack();
   return (
     <section className="panel">
       <div className="panel-heading">

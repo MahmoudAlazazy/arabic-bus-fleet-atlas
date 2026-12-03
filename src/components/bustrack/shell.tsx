@@ -207,7 +207,6 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                     navigate({ to: "/$module", params: { module: "fleet" } });
                 }}
               />
-              <kbd>⌘ K</kbd>
             </label>
             <div className="relative">
               <Button

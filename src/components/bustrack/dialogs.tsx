@@ -81,7 +81,7 @@ function exportLegacyCsvReport(buses: BusRecord[]) {
   toast.success("تم تنزيل تقرير الأسطول");
 }
 export function ActionDialogs() {
-  const { action, setAction, buses, setBuses, details, setDetails, driverNames, setDriverNames } =
+  const { action, setAction, buses, setBuses, details, setDetails, driverNames, setDriverNames, routes, setRoutes } =
     useBusTrack();
   const [reportReady, setReportReady] = useState(false);
   const titles = {
@@ -89,6 +89,8 @@ export function ActionDialogs() {
     driver: "إضافة سائق جديد",
     assign: "تعيين سائق للحافلة",
     report: "إنشاء تقرير النقل",
+    route: "إضافة خط نقل",
+    stop: "إضافة محطة",
   };
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -126,6 +128,38 @@ export function ActionDialogs() {
     if (action === "report") {
       setReportReady(true);
       return;
+    }
+    if (action === "route") {
+      const id = String(data.get("id")).trim().toUpperCase();
+      if (routes.some((r) => r.id === id)) {
+        toast.error("رقم الخط موجود بالفعل");
+        return;
+      }
+      const stops = String(data.get("stops")).split("\n").map((stop) => stop.trim()).filter(Boolean);
+      if (stops.length < 2) {
+        toast.error("أدخل محطتين على الأقل");
+        return;
+      }
+      const from = String(data.get("from")).trim();
+      const to = String(data.get("to")).trim();
+      setRoutes((prev) => [...prev, { id, name: `${from} – ${to}`, from, to, stops, buses: 0, active: 0, duration: Number(data.get("duration")) || 30, color: "orange" }]);
+      toast.success(`تمت إضافة الخط ${id} بالمحطات المحددة`);
+    }
+    if (action === "stop") {
+      const routeId = String(data.get("route"));
+      const name = String(data.get("name")).trim();
+      const position = Number(data.get("position"));
+      if (routes.some((r) => r.stops.some((stop) => stop === name))) {
+        toast.error("اسم المحطة موجود بالفعل");
+        return;
+      }
+      setRoutes((prev) => prev.map((r) => {
+        if (r.id !== routeId) return r;
+        const stops = [...r.stops];
+        stops.splice(Math.max(0, Math.min(position - 1, stops.length)), 0, name);
+        return { ...r, stops };
+      }));
+      toast.success(`تمت إضافة المحطة ${name}`);
     }
     setAction(null);
   }
@@ -288,6 +322,26 @@ export function ActionDialogs() {
                       <option>CSV · جدول بيانات</option>
                     </select>
                   </label>
+                </>
+              )}
+              {action === "route" && (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className="field">كود الخط<input name="id" dir="ltr" placeholder="R-04" pattern="R-[0-9]{2}" required /></label>
+                    <label className="field">المدة بالدقائق<input name="duration" type="number" min="1" defaultValue="30" required /></label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className="field">نقطة البداية<input name="from" placeholder="الجامعة" required /></label>
+                    <label className="field">نقطة النهاية<input name="to" placeholder="الحي" required /></label>
+                  </div>
+                  <label className="field">محطات الخط <span className="text-muted-foreground">(كل محطة في سطر)</span><textarea name="stops" rows={5} placeholder={'البوابة الرئيسية\nكلية الهندسة\nالمحطة النهائية'} required /></label>
+                </>
+              )}
+              {action === "stop" && (
+                <>
+                  <label className="field">اسم المحطة<input name="name" placeholder="ميدان التحرير" required /></label>
+                  <label className="field">الخط<select name="route" required>{routes.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.name}</option>)}</select></label>
+                  <label className="field">الترتيب<input name="position" type="number" min="1" defaultValue="2" required /></label>
                 </>
               )}
               <div className="flex gap-2 mt-2">

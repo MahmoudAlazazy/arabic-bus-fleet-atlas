@@ -117,6 +117,7 @@ function Drivers() {
 }
 function Stops() {
   const [route, setRoute] = useState("all");
+  const { routes } = useBusTrack();
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -581,6 +582,18 @@ export function ModulePage({ module }: { module: string }) {
             <Button onClick={() => setAction(module === "assignment" ? "assign" : "bus")}>
               <Plus />
               {module === "assignment" ? "تعيين سائق" : "إضافة حافلة جديدة"}
+            </Button>
+          )}
+          {module === "routes" && (
+            <Button onClick={() => setAction("route")}>
+              <Plus />
+              إضافة خط
+            </Button>
+          )}
+          {module === "stops" && (
+            <Button onClick={() => setAction("stop")}>
+              <Plus />
+              إضافة محطة
             </Button>
           )}
           {module === "drivers" && (

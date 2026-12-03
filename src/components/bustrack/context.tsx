@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { initialBuses, type BusRecord } from "@/lib/bustrack-data";
-export type ActionKind = "bus" | "driver" | "assign" | "report" | null;
+import { initialBuses, routes as initialRoutes, type BusRecord, type RouteRecord } from "@/lib/bustrack-data";
+export type ActionKind = "bus" | "driver" | "assign" | "report" | "route" | "stop" | null;
 type Context = {
   buses: BusRecord[];
   setBuses: React.Dispatch<React.SetStateAction<BusRecord[]>>;
@@ -12,6 +12,8 @@ type Context = {
   setDetails: (v: BusRecord | null) => void;
   driverNames: string[];
   setDriverNames: React.Dispatch<React.SetStateAction<string[]>>;
+  routes: RouteRecord[];
+  setRoutes: React.Dispatch<React.SetStateAction<RouteRecord[]>>;
 };
 const BusTrackContext = createContext<Context | null>(null);
 export function BusTrackProvider({ children }: { children: ReactNode }) {
@@ -20,6 +22,7 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
   const [action, setAction] = useState<ActionKind>(null);
   const [details, setDetails] = useState<BusRecord | null>(null);
   const [driverNames, setDriverNames] = useState(initialBuses.map((b) => b.driver));
+  const [routes, setRoutes] = useState<RouteRecord[]>(initialRoutes);
   return (
     <BusTrackContext.Provider
       value={{
@@ -33,6 +36,8 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
         setDetails,
         driverNames,
         setDriverNames,
+        routes,
+        setRoutes,
       }}
     >
       {children}

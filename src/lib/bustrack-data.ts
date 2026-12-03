@@ -87,7 +87,11 @@ export const initialBuses: BusRecord[] = [
     lng: 31.184,
   },
 ];
-export const routes = [
+export type RouteRecord = {
+  id: string; name: string; from: string; to: string; stops: string[];
+  buses: number; active: number; duration: number; color: string;
+};
+export const routes: RouteRecord[] = [
   {
     id: "R-01",
     name: "الحرم الجامعي – مدينة نصر",
