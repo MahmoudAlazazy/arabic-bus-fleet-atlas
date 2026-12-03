@@ -121,9 +121,15 @@
   height: 88px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 24px;
+  justify-content: center;
+  padding: 8px 18px;
   border-bottom: 1px solid var(--border);
+}
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: 72px;
+  object-fit: contain;
 }
 .brand-mark {
   width: 39px;

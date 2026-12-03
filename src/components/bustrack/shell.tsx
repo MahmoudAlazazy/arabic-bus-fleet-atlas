@@ -35,6 +35,7 @@ import { BusTrackProvider, useBusTrack } from "./context";
 import { ActionDialogs } from "./dialogs";
 import { moduleTitles, alerts } from "@/lib/bustrack-data";
 import personPhoto from "@/assets/person.jpg";
+import sidebarLogo from "@/assets/شعار تتبع الحافلات المدرسية.png";
 import { LoginScreen } from "./login";
 function Navigation() {
   const path = useLocation().pathname;
@@ -147,15 +148,13 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
     <div className={`app-shell ${collapsed ? "collapsed" : ""} ${mobile ? "mobile-open" : ""}`}>
       <aside className="sidebar">
         <Link to="/" className="brand text-foreground no-underline">
-          <div className="brand-mark">
-            <Bus size={25} />
-          </div>
-          <div className="brand-copy">
+          <img className="brand-logo" src={sidebarLogo} alt="شعار تتبع الحافلات المدرسية" />
+          {false && <div className="brand-copy">
             <div className="brand-word" dir="ltr">
               Bus<span>Track</span>
             </div>
             <div className="brand-subtitle">نظام إدارة النقل الجامعي</div>
-          </div>
+          </div>}
         </Link>
         <Navigation />
         <div className="sidebar-bottom">
