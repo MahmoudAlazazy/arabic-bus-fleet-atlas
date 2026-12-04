@@ -34,7 +34,6 @@ import { BusTrackProvider, useBusTrack } from "./context";
 import { moduleTitles, alerts } from "@/lib/bustrack-data";
 import personPhoto from "@/assets/person.jpg";
 import sidebarLogo from "@/assets/شعار تتبع الحافلات المدرسية.png";
-import { LoginScreen } from "./login";
 
 const ActionDialogs = lazy(() =>
   import("./dialogs").then(({ ActionDialogs }) => ({ default: ActionDialogs })),
@@ -339,31 +338,18 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
     </div>
   );
 }
-export function BusTrackShell({ children }: { children: React.ReactNode }) {
-  const navigate = useNavigate();
-  // This is only a presentation/demo gate. It is deliberately memory-only:
-  // browser storage must never be used as an authentication authority.
-  const [authenticated, setAuthenticated] = useState(false);
-
+// Keep the authenticated application tree out of the login render path. This
+// component is lazy-loaded by LoginGate only after authentication succeeds.
+export function AuthenticatedShell({
+  children,
+  onLogout,
+}: {
+  children: React.ReactNode;
+  onLogout: () => void;
+}) {
   return (
     <BusTrackProvider>
-      {authenticated ? (
-        <ShellContent
-          onLogout={() => {
-            setAuthenticated(false);
-          }}
-        >
-          {children}
-        </ShellContent>
-      ) : (
-        <LoginScreen
-          onLogin={(rememberMe) => {
-            void rememberMe;
-            setAuthenticated(true);
-            void navigate({ to: "/" });
-          }}
-        />
-      )}
+      <ShellContent onLogout={onLogout}>{children}</ShellContent>
     </BusTrackProvider>
   );
 }

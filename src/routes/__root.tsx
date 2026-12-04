@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { BusTrackShell } from "@/components/bustrack/shell";
+import { LoginGate } from "@/components/bustrack/login-gate";
 
 function NotFoundComponent() {
   return (
@@ -128,9 +128,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <BusTrackShell>
+      <LoginGate>
         <Outlet />
-      </BusTrackShell>
+      </LoginGate>
     </QueryClientProvider>
   );
 }
