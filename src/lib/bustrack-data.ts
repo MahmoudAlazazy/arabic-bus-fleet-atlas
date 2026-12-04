@@ -1,4 +1,5 @@
 export type BusStatus = "active" | "available" | "maintenance" | "offline";
+export type BusStatusFilter = BusStatus | "all";
 export type BusRecord = {
   id: string;
   plate: string;
@@ -88,8 +89,15 @@ export const initialBuses: BusRecord[] = [
   },
 ];
 export type RouteRecord = {
-  id: string; name: string; from: string; to: string; stops: string[];
-  buses: number; active: number; duration: number; color: string;
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  stops: string[];
+  buses: number;
+  active: number;
+  duration: number;
+  color: string;
 };
 export const routes: RouteRecord[] = [
   {
@@ -191,16 +199,25 @@ export const moduleTitles: Record<string, string> = {
   notifications: "الإشعارات والتنبيهات",
   profile: "الملف الشخصي",
 };
-export function filterBuses(buses: BusRecord[], query: string, status = "all") {
-  const term = query.trim().toLowerCase();
+export function filterBuses(
+  buses: readonly BusRecord[],
+  query: string,
+  status: BusStatusFilter = "all",
+): BusRecord[] {
+  const term = query.trim().toLocaleLowerCase();
   return buses.filter(
     (bus) =>
       (status === "all" || bus.status === status) &&
       [bus.id, bus.plate, bus.driver, bus.route].some((value) =>
-        value.toLowerCase().includes(term),
+        value.toLocaleLowerCase().includes(term),
       ),
   );
 }
-export function assignDriver(buses: BusRecord[], busId: string, driver: string) {
+
+export function assignDriver(
+  buses: readonly BusRecord[],
+  busId: BusRecord["id"],
+  driver: string,
+): BusRecord[] {
   return buses.map((bus) => (bus.id === busId ? { ...bus, driver } : bus));
 }

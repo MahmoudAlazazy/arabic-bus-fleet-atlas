@@ -25,4 +25,14 @@ describe("BusTrack operational rules", () => {
     expect(filterBuses(initialBuses, "BUS-024", "active").map((b) => b.id)).toEqual(["BUS-024"]);
     expect(filterBuses(initialBuses, "BUS-024", "maintenance")).toEqual([]);
   });
+  it("matches case-insensitively and does not mutate the source collection", () => {
+    const source = [...initialBuses];
+    expect(filterBuses(source, " bus-024 ").map((b) => b.id)).toEqual(["BUS-024"]);
+    expect(source).toEqual(initialBuses);
+  });
+  it("returns a new collection when assigning a known driver", () => {
+    const updated = assignDriver(initialBuses, "BUS-024", "Ù…Ø­Ù…Ø¯ Ø¹Ù„ÙŠ");
+    expect(updated).not.toBe(initialBuses);
+    expect(updated.find((b) => b.id === "BUS-012")).toEqual(initialBuses[1]);
+  });
 });

@@ -19,22 +19,13 @@ export function LoginScreen({ onLogin }: { onLogin: (rememberMe: boolean) => voi
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const startedAt = performance.now();
-    console.info("[BusTrack][login] submit:start", {
-      hasPassword: Boolean(form.get("password")),
-      path: window.location.pathname,
-      authenticatedBeforeSubmit: window.localStorage.getItem("bustrack-authenticated"),
-    });
+    // Do not log credentials or authentication state in the browser console.
     // Keep the address bar free of any form fields, including credentials.
     const url = new URL(window.location.href);
     url.searchParams.delete("password");
     url.searchParams.delete("email");
     window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
     onLogin(rememberMe);
-    console.info("[BusTrack][login] submit:onLogin-called", {
-      elapsedMs: Math.round(performance.now() - startedAt),
-    });
   };
 
   return (

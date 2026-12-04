@@ -461,6 +461,7 @@ function Support() {
   ];
   const visibleTickets = tickets.filter((ticket) => `${ticket.name} ${ticket.subject}`.includes(search));
   const ticket = tickets.find((item) => item.id === activeTicket) ?? tickets[0];
+  if (!ticket) return null;
   return (
     <div className="grid lg:grid-cols-[340px_1fr] gap-0 panel overflow-hidden min-h-[620px]" dir="rtl">
       <section className="border-l bg-muted/15">

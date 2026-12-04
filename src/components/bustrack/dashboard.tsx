@@ -35,9 +35,11 @@ import {
   alerts,
   activities,
   type BusRecord,
+  type BusStatusFilter,
 } from "@/lib/bustrack-data";
 import { exportReport } from "./dialogs";
 import busPhoto from "@/assets/Bus.jpg";
+import personPhoto from "@/assets/person.jpg";
 const FleetMap = lazy(() => import("./fleet-map"));
 const DashboardCharts = lazy(() => import("./charts"));
 export function MapPanel() {
@@ -107,7 +109,7 @@ export function FleetTable({
   assignment?: boolean;
 }) {
   const { buses, query, setQuery, setDetails, setAction } = useBusTrack();
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState<BusStatusFilter>("all");
   const [page, setPage] = useState(1);
   const results = useMemo(() => filterBuses(buses, query, status), [buses, query, status]);
   const displayed = full ? results.slice((page - 1) * 6, page * 6) : results.slice(0, 5);
@@ -170,7 +172,7 @@ export function FleetTable({
             key={value}
             className={`tab rounded-none h-auto ${status === value ? "active" : ""}`}
             onClick={() => {
-              setStatus(String(value));
+              setStatus(value as BusStatusFilter);
               setPage(1);
             }}
           >
@@ -209,13 +211,11 @@ export function FleetTable({
                 <td>{b.plate}</td>
                 <td>
                   <div className="flex items-center gap-2">
-                    <div className="avatar avatar-initials !size-6 !text-[9px]">
-                      {b.driver
-                        .split(" ")
-                        .map((w) => w[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </div>
+                    <img
+                      className="avatar !size-6"
+                      src={personPhoto}
+                      alt={`صورة السائق ${b.driver}`}
+                    />
                     {b.driver}
                   </div>
                 </td>
@@ -622,7 +622,14 @@ export function Dashboard() {
         <MapPanel />
         <AlertsPanel />
       </div>
-      <Suspense fallback={<div className="dashboard-lower" aria-hidden="true"><div className="panel chart-box animate-pulse" /><div className="panel chart-box animate-pulse" /></div>}>
+      <Suspense
+        fallback={
+          <div className="dashboard-lower" aria-hidden="true">
+            <div className="panel chart-box animate-pulse" />
+            <div className="panel chart-box animate-pulse" />
+          </div>
+        }
+      >
         <DashboardCharts />
       </Suspense>
       <FleetTable />
@@ -630,7 +637,14 @@ export function Dashboard() {
         <RoutesPanel />
         <ActivityPanel />
         <section className="panel fleet-feature">
-          <img src={busPhoto} alt="أسطول حافلات النقل الجامعي" />
+          <img
+            src={busPhoto}
+            alt="أسطول حافلات النقل الجامعي"
+            loading="lazy"
+            decoding="async"
+            width="640"
+            height="360"
+          />
           <div className="fleet-feature-content">
             <span className="text-[9px] text-primary">أسطولنا، مسؤوليتنا</span>
             <h3>رحلات آمنة. كل يوم.</h3>

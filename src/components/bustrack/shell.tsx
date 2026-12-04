@@ -143,6 +143,13 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
     setMobile(false);
     setPopover(null);
   }, [path]);
+  useEffect(() => {
+    if (!query || path === "/fleet") return;
+    const timeout = window.setTimeout(() => {
+      void navigate({ to: "/$module", params: { module: "fleet" } });
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [query, path, navigate]);
   return (
     <div className={`app-shell ${collapsed ? "collapsed" : ""} ${mobile ? "mobile-open" : ""}`}>
       <aside className="sidebar">
@@ -202,8 +209,6 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  if (e.target.value && path !== "/fleet")
-                    navigate({ to: "/$module", params: { module: "fleet" } });
                 }}
               />
             </label>
@@ -328,33 +333,15 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
 }
 export function BusTrackShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
-  // Keep the first server and client render identical. Storage is only
-  // available after hydration, so it is read in the effect below.
+  // This is only a presentation/demo gate. It is deliberately memory-only:
+  // browser storage must never be used as an authentication authority.
   const [authenticated, setAuthenticated] = useState(false);
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem("bustrack-authenticated") === "true"
-      || window.sessionStorage.getItem("bustrack-authenticated") === "true";
-    console.info("[BusTrack][auth] mount-check", { stored, path: window.location.pathname });
-    setAuthenticated(stored);
-  }, []);
-
-  useEffect(() => {
-    console.info("[BusTrack][auth] state-changed", {
-      authenticated,
-      path: window.location.pathname,
-      time: new Date().toISOString(),
-    });
-  }, [authenticated]);
 
   return (
     <BusTrackProvider>
       {authenticated ? (
         <ShellContent
           onLogout={() => {
-            console.info("[BusTrack][auth] logout");
-            window.localStorage.removeItem("bustrack-authenticated");
-            window.sessionStorage.removeItem("bustrack-authenticated");
             setAuthenticated(false);
           }}
         >
@@ -363,17 +350,9 @@ export function BusTrackShell({ children }: { children: React.ReactNode }) {
       ) : (
         <LoginScreen
           onLogin={(rememberMe) => {
-            console.info("[BusTrack][auth] login:write-storage:start");
-            const storage = rememberMe ? window.localStorage : window.sessionStorage;
-            const otherStorage = rememberMe ? window.sessionStorage : window.localStorage;
-            otherStorage.removeItem("bustrack-authenticated");
-            storage.setItem("bustrack-authenticated", "true");
-            console.info("[BusTrack][auth] login:write-storage:done", {
-              stored: window.localStorage.getItem("bustrack-authenticated"),
-            });
+            void rememberMe;
             setAuthenticated(true);
             void navigate({ to: "/" });
-            console.info("[BusTrack][auth] login:set-state-called");
           }}
         />
       )}
