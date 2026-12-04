@@ -116,7 +116,10 @@ export default function FleetMap({
             iconAnchor: [15, 15],
           }),
         } as L.MarkerOptions & { busId: string })
-          .on("click", () => setSelected(b.id))
+          .on("click", () => {
+            setSelected(b.id);
+            onDetails(b);
+          })
           .addTo(group);
       });
   }, [buses, route, selected]);

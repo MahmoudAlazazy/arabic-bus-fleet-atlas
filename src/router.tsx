@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { createHashHistory } from "@tanstack/history";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
@@ -9,6 +10,9 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     basepath: import.meta.env["VITE_BASE_PATH"] || "/",
+    ...(import.meta.env["VITE_BASE_PATH"]
+      ? { history: createHashHistory() }
+      : {}),
     context: { queryClient },
     scrollRestoration: true,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
