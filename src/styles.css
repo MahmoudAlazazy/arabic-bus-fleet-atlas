@@ -2828,3 +2828,21 @@
     min-height: 48px;
   }
 }
+
+/* Login: keep decorative layers from blocking the form */
+.login-showcase,
+.login-showcase *,
+.login-showcase::before,
+.login-showcase::after,
+.login-glow {
+  pointer-events: none;
+}
+.login-form-panel {
+  position: relative;
+  z-index: 10;
+}
+.login-form-panel input,
+.login-form-panel button,
+.login-form-panel label {
+  pointer-events: auto;
+}

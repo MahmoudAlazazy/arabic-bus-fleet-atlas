@@ -8,7 +8,7 @@ const AuthenticatedShell = lazy(() =>
 
 // Temporary preview mode: open the dashboard without showing the login screen.
 // Set this to false when authentication should be enforced again.
-const BYPASS_LOGIN = true;
+const BYPASS_LOGIN = false;
 
 export function LoginGate({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
