@@ -2517,6 +2517,29 @@
   z-index: 45;
   padding: 13px;
 }
+.notification-bell {
+  color: var(--primary);
+  fill: color-mix(in oklch, var(--primary) 18%, transparent);
+  stroke-width: 2.1;
+}
+.notification-badge {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--card);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 8px;
+  line-height: 1;
+  z-index: 1;
+}
 .popover-box h3 {
   font-size: 13px;
   margin-bottom: 10px;

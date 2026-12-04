@@ -228,8 +228,8 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                   setUnread(false);
                 }}
               >
-                <Bell size={18} />
-                {unread && <i className="absolute top-2 left-2 size-1.5 rounded-full bg-primary" />}
+                <Bell className="notification-bell" size={18} />
+                {unread && <span className="notification-badge">٣</span>}
               </Button>
               {popover === "notifications" && (
                 <div className="popover-box">
