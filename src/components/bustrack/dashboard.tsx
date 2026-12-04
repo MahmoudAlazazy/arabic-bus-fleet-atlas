@@ -584,7 +584,9 @@ export function Dashboard() {
         </div>
       </div>
       <div className="kpi-grid">
-        {kpis.map((k) => (
+        {kpis.map((k) => {
+          const Icon = k.icon;
+          return (
           <Link
             key={k.label}
             to="/$module"
@@ -594,7 +596,7 @@ export function Dashboard() {
             <div className="kpi-title">
               <span>{k.label}</span>
               <div className={`kpi-icon ${k.warning ? "!bg-warning-soft !text-warning" : ""}`}>
-                <k.icon />
+                <Icon />
               </div>
             </div>
             <div className="kpi-value">{k.value.toLocaleString("en-US")}</div>
@@ -617,7 +619,8 @@ export function Dashboard() {
               )}
             </div>
           </Link>
-        ))}
+          );
+        })}
       </div>
       <div className="dashboard-middle">
         <MapPanel />
