@@ -729,6 +729,7 @@
   background: var(--card);
   box-shadow: 0 26px 80px oklch(0.29 0.02 259 / 13%);
   animation: login-card-in 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: login-card-in 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 .login-showcase {
   direction: rtl;
@@ -748,6 +749,7 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 42px 42px;
   mask-image: linear-gradient(135deg, black, transparent 72%);
+  animation: grid-drift 18s linear infinite;
   animation: grid-drift 18s linear infinite;
 }
 .login-showcase::after {
@@ -781,6 +783,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
   animation: orbit-float 7s ease-in-out infinite;
+  animation: orbit-float 7s ease-in-out infinite;
 }
 .login-orbit-one {
   width: 210px;
@@ -812,6 +815,7 @@
   position: relative;
   z-index: 1;
   animation: logo-pop 0.8s 0.2s both;
+  animation: logo-pop 0.8s 0.2s both;
 }
 .login-kicker {
   margin-top: 48px;
@@ -819,6 +823,7 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
+  animation: content-rise 0.65s 0.25s both;
   animation: content-rise 0.65s 0.25s both;
 }
 .login-showcase h1 {
@@ -837,6 +842,7 @@
   color: rgba(255, 255, 255, 0.68);
   font-size: 13px;
   line-height: 1.9;
+  animation: content-rise 0.7s 0.45s both;
   animation: content-rise 0.7s 0.45s both;
 }
 .login-route-line {
@@ -897,6 +903,7 @@
   height: 72px;
   animation: bus-drive 5.5s ease-in-out infinite;
   filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.2));
+  animation: bus-drive 5.5s ease-in-out infinite;
 }
 .login-bus img {
   width: 100%;
@@ -937,6 +944,7 @@
   backdrop-filter: blur(8px);
   font-size: 9px;
   animation: content-rise 0.65s 0.55s both;
+  animation: content-rise 0.65s 0.55s both;
 }
 .login-live-pill i {
   width: 6px;
@@ -944,6 +952,7 @@
   border-radius: 50%;
   background: #73e0a4;
   box-shadow: 0 0 0 4px rgba(115, 224, 164, 0.14);
+  animation: live-pulse 2s infinite;
   animation: live-pulse 2s infinite;
 }
 .login-form-panel {
@@ -1424,7 +1433,6 @@
   background: #f1c56b;
   box-shadow: 0 0 12px 3px rgba(241, 197, 107, 0.75);
   opacity: 0.35;
-  animation: particle-float 6s ease-in-out infinite !important;
 }
 .login-particles i:nth-child(1) {
   left: 12%;
@@ -1537,6 +1545,7 @@
   opacity: 0.72;
   pointer-events: none;
   animation: wave-flow 7s ease-in-out infinite !important;
+  animation: wave-flow 7s ease-in-out infinite !important;
 }
 .login-wave::after {
   content: "";
@@ -1551,6 +1560,7 @@
   opacity: 0.28;
   animation-delay: -6s;
   transform: rotate(-7deg) scaleY(0.8);
+  animation-delay: -6s;
 }
 .login-screen {
   padding: 18px;
@@ -1752,6 +1762,7 @@
   background: rgba(255, 255, 255, 0.52);
   filter: blur(8px);
   animation: button-shimmer 5.5s ease-in-out infinite;
+  animation: button-shimmer 5.5s ease-in-out infinite;
 }
 .login-card {
   animation: luxury-card-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
@@ -1761,8 +1772,10 @@
 }
 .login-form-panel {
   animation: form-panel-in 0.9s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: form-panel-in 0.9s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .login-stats {
+  animation: content-rise 0.8s 0.8s both;
   animation: content-rise 0.8s 0.8s both;
 }
 .login-submit:hover {
@@ -2657,15 +2670,6 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Keep the login screen static for faster rendering. */
-.login-screen,
-.login-screen *,
-.login-screen *::before,
-.login-screen *::after {
-  animation: none !important;
-  transition: none !important;
 }
 
 /* Keep the decorative login surface in its own paint scope. This prevents
