@@ -1,151 +1,127 @@
-# 🚌 BusTrack – University Transportation Management System
+# 🚌 BusTrack
 
-**A modern, intelligent platform for managing university transportation, bus fleets, drivers, routes, and passenger operations.**
+### لوحة قيادة ذكية لإدارة أسطول النقل الجامعي
 
-BusTrack is a university transportation management platform designed to streamline and monitor public transportation services within university campuses.
+> **كل رحلة لها طريق، وكل طريق له قصة — BusTrack يجعل الصورة كاملة أمامك.**
 
-The platform provides administrators with a centralized dashboard to monitor fleet operations, track buses, manage drivers, organize routes and stops, and gain real-time visibility into transportation activities.
+BusTrack هو نظام إدارة وتشغيل للنقل الجامعي، مصمم ليجمع الأسطول، السائقين، الخطوط، المحطات، والتنبيهات في مكان واحد. الواجهة مبنية بأسلوب عربي أولًا **RTL**، مع تجربة واضحة وسريعة تساعد فرق التشغيل على اتخاذ القرار في الوقت المناسب.
 
-Built with a focus on usability, operational efficiency, and a premium user experience, BusTrack aims to make university transportation smarter, safer, and more organized.
+![BusTrack dashboard preview](src/assets/شعار تتبع الحافلات المدرسية.png)
 
----
+## ✨ ماذا يقدم المشروع؟
 
-## ✨ Key Features
+### مركز قيادة واحد
 
-### 📊 Administrative Dashboard
-- Overview of the entire transportation system.
-- Total buses and active buses statistics.
-- Driver availability and workforce statistics.
-- Daily trips and passenger statistics.
-- Operational alerts and notifications.
-- Fleet performance indicators.
+نظرة فورية على حالة الشبكة: عدد الحافلات، الرحلات اليومية، السائقين المتاحين، أعداد الركاب، والتنبيهات المهمة.
 
-### 🚌 Fleet Management
-- Manage university buses.
-- View bus information and operational status.
-- Monitor assigned vehicles.
-- Track maintenance-related alerts.
-- Organize fleet operations.
+### إدارة الأسطول
 
-### 📍 Live Fleet Tracking
-- Interactive map interface.
-- Visual bus location indicators.
-- Route visualization.
-- Monitor bus movements.
-- Identify operational statuses.
+- متابعة الحافلات وحالتها التشغيلية.
+- ربط كل حافلة بالسائق والخط المناسب.
+- عرض بيانات المركبات والمقاعد والحالة الحالية.
+- تنبيهات الصيانة والحافلات الخارجة عن الخدمة.
 
-### 🛣️ Route & Stop Management
-- Create and manage predefined bus routes.
-- Organize designated stops.
-- Associate buses with assigned routes.
-- Monitor route operations.
-- View route and stop information.
+### التتبع والخطوط
 
-### 👨‍✈️ Driver Management
-- Manage driver profiles.
-- Monitor driver availability.
-- Organize driver-to-bus assignments.
-- Track driver operational information.
+- خريطة تفاعلية لمواقع الحافلات.
+- عرض الخطوط والمحطات ونقاط التوقف.
+- مراقبة الرحلات والحالة التشغيلية لكل مسار.
+- دعم سيناريوهات التأخير والوصول والمغادرة.
 
-### 🔔 Notifications & Alerts
-- Operational notifications.
-- Bus maintenance alerts.
-- Delayed arrival notifications.
-- Important transportation updates.
+### تشغيل يومي أكثر وضوحًا
 
----
+- إدارة السائقين وتوزيعهم.
+- سجل للأنشطة والرحلات.
+- تنبيهات تشغيلية قابلة للمتابعة.
+- تقارير ورسوم تساعد على قراءة أداء الشبكة.
 
-## 🎯 Project Goals
+## 🎨 الهوية وتجربة الاستخدام
 
-BusTrack is designed to:
+صُممت BusTrack لتكون عملية ومريحة في الاستخدام اليومي:
 
-- Improve university transportation management.
-- Provide centralized fleet monitoring.
-- Enhance operational visibility.
-- Simplify driver and bus assignments.
-- Improve transportation planning.
-- Support better decision-making through operational data.
+- واجهة عربية كاملة باتجاه RTL.
+- تصميم متجاوب للشاشات المختلفة.
+- هوية بصرية تجمع البرتقالي مع الكحلي.
+- مكونات واضحة وتسلسل بصري يساعد على سرعة القراءة.
+- لغة تصميم مناسبة لبيئات التشغيل والإدارة.
 
----
+## 🧱 التقنية المستخدمة
 
-## 🎨 Design & User Experience
+| الطبقة | التقنية |
+| --- | --- |
+| الواجهة | React 19 + TypeScript |
+| البناء والتطوير | Vite 8 |
+| التوجيه | TanStack Router / TanStack Start |
+| التصميم | Tailwind CSS 4 + Radix UI |
+| الخرائط | Leaflet |
+| الرسوم البيانية | Recharts |
+| الاختبارات | Vitest + Testing Library |
+| إدارة الإصدارات | Git & GitHub |
 
-BusTrack follows a modern, premium design approach with:
+## 🚀 التشغيل محليًا
 
-- Arabic-first RTL interface.
-- English LTR compatibility.
-- Clean and sophisticated layouts.
-- Consistent visual components.
-- Modern typography and iconography.
-- Responsive dashboard experience.
-- Clear information hierarchy.
-- A distinctive orange and navy brand identity.
+### المتطلبات
 
----
-
-## 🛠️ Technology
-
-The project is developed using a modern web development workflow.
-
-- **Development Platform:** Lovable
-- **Version Control:** Git & GitHub
-- **Code Editor:** Visual Studio Code
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-Make sure you have installed:
-
-- Node.js
-- npm
+- Node.js 18 أو أحدث
+- npm أو Bun
 - Git
 
-### Installation
-
-Clone the repository:
+### التثبيت
 
 ```bash
 git clone https://github.com/MahmoudAlazazy/arabic-bus-fleet-atlas.git
-```
-
-Navigate to the project directory:
-
-```bash
 cd arabic-bus-fleet-atlas
-```
-
-Install dependencies:
-
-```bash
 npm install
 ```
 
-Start the development server:
+### تشغيل بيئة التطوير
 
 ```bash
 npm run dev
 ```
 
-Open the local URL displayed in your terminal.
+بعدها افتح الرابط الذي يظهر في الطرفية — غالبًا `http://localhost:5173`.
 
+## 🧪 أوامر مفيدة
 
----
+```bash
+npm run build       # إنشاء نسخة الإنتاج
+npm run preview     # معاينة النسخة المبنية
+npm run lint        # فحص جودة الكود
+npm run test        # تشغيل الاختبارات
+npm run format      # تنسيق الملفات
+```
 
-## 📂 Repository
+## 🗺️ خريطة المشروع
 
-[GitHub – Arabic Bus Fleet Atlas](https://github.com/MahmoudAlazazy/arabic-bus-fleet-atlas)
+```text
+src/
+├─ components/bustrack/   مكونات لوحة التحكم وتجربة BusTrack
+├─ components/ui/         مكونات الواجهة القابلة لإعادة الاستخدام
+├─ lib/bustrack-data.ts   البيانات التجريبية والمنطق الأساسي
+├─ routes/                صفحات ومسارات التطبيق
+├─ assets/                الصور والأصول البصرية
+└─ styles.css             التنسيقات العامة والهوية البصرية
+```
 
----
+## 📌 الحالة الحالية
 
-## 👨‍💻 Author
+المشروع يعمل كواجهة تشغيلية تفاعلية ببيانات تجريبية محلية، ويشكل أساسًا قابلًا للتوسع نحو:
+
+- ربط مباشر بقاعدة بيانات وواجهات API.
+- صلاحيات متعددة للمشرفين وفرق التشغيل.
+- تتبع لحظي من أجهزة GPS.
+- تقارير تشغيلية متقدمة.
+- إشعارات فورية للطلاب والسائقين والإدارة.
+
+للاطلاع على الخطوات القادمة، راجع [roadmap.md](roadmap.md).
+
+## 👨‍💻 المطور
 
 **Mahmoud Mohamed Alazazy**
 
-Project: **BusTrack – University Transportation Management System**
+[المستودع على GitHub](https://github.com/MahmoudAlazazy/arabic-bus-fleet-atlas)
 
 ---
 
-© 2026 BusTrack. All Rights Reserved.
+© 2026 BusTrack — صُمم ليجعل حركة الجامعة أكثر تنظيمًا، وقرارات التشغيل أكثر ذكاءً.
