@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   Bus,
@@ -31,11 +31,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Toaster, toast } from "sonner";
 import { BusTrackProvider, useBusTrack } from "./context";
-import { ActionDialogs } from "./dialogs";
 import { moduleTitles, alerts } from "@/lib/bustrack-data";
 import personPhoto from "@/assets/person.jpg";
 import sidebarLogo from "@/assets/شعار تتبع الحافلات المدرسية.png";
 import { LoginScreen } from "./login";
+
+const ActionDialogs = lazy(() =>
+  import("./dialogs").then(({ ActionDialogs }) => ({ default: ActionDialogs })),
+);
 function Navigation() {
   const path = useLocation().pathname;
   const [fleetOpen, setFleetOpen] = useState(true);
@@ -155,12 +158,14 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
       <aside className="sidebar">
         <Link to="/" className="brand text-foreground no-underline">
           <img className="brand-logo" src={sidebarLogo} alt="شعار تتبع الحافلات المدرسية" />
-          {false && <div className="brand-copy">
-            <div className="brand-word" dir="ltr">
-              Bus<span>Track</span>
+          {false && (
+            <div className="brand-copy">
+              <div className="brand-word" dir="ltr">
+                Bus<span>Track</span>
+              </div>
+              <div className="brand-subtitle">نظام إدارة النقل الجامعي</div>
             </div>
-            <div className="brand-subtitle">نظام إدارة النقل الجامعي</div>
-          </div>}
+          )}
         </Link>
         <Navigation />
         <div className="sidebar-bottom">
@@ -325,7 +330,9 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
           </div>
         </header>
         {children}
-        <ActionDialogs />
+        <Suspense fallback={null}>
+          <ActionDialogs />
+        </Suspense>
         <Toaster position="bottom-left" dir="rtl" richColors />
       </div>
     </div>

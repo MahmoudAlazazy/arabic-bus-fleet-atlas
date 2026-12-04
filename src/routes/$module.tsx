@@ -1,6 +1,10 @@
+import { lazy, Suspense } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { ModulePage } from "@/components/bustrack/modules";
 import { moduleTitles } from "@/lib/bustrack-data";
+
+const ModulePage = lazy(() =>
+  import("@/components/bustrack/modules").then(({ ModulePage }) => ({ default: ModulePage })),
+);
 
 export const Route = createFileRoute("/$module")({
   beforeLoad: ({ params }) => {
@@ -25,5 +29,9 @@ export const Route = createFileRoute("/$module")({
 
 function ManagementRoute() {
   const { module } = Route.useParams();
-  return <ModulePage module={module} />;
+  return (
+    <Suspense fallback={null}>
+      <ModulePage module={module} />
+    </Suspense>
+  );
 }
