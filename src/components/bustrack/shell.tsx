@@ -338,8 +338,6 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
     </div>
   );
 }
-// Keep the authenticated application tree out of the login render path. This
-// component is lazy-loaded by LoginGate only after authentication succeeds.
 export function AuthenticatedShell({
   children,
   onLogout,

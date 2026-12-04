@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { LoginGate } from "@/components/bustrack/login-gate";
+import { AuthenticatedShell } from "@/components/bustrack/shell";
 
 function NotFoundComponent() {
   return (
@@ -128,9 +128,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <LoginGate>
+      <AuthenticatedShell onLogout={() => undefined}>
         <Outlet />
-      </LoginGate>
+      </AuthenticatedShell>
     </QueryClientProvider>
   );
 }
