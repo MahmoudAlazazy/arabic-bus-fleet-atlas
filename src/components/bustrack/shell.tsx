@@ -209,6 +209,7 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
             <label className="search-field">
               <Search />
               <input
+                id="fleet-global-search"
                 aria-label="البحث في الأسطول"
                 placeholder="ابحث عن حافلة، سائق، خط..."
                 value={query}

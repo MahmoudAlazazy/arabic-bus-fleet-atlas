@@ -418,7 +418,7 @@ export function ActionDialogs() {
                   </label>
                   <label className="field">
                     الصيغة
-                    <select>
+                    <select id="report-format" name="format">
                       <option>CSV · جدول بيانات</option>
                     </select>
                   </label>

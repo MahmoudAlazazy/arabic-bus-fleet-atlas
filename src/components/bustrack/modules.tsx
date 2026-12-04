@@ -126,6 +126,7 @@ function Stops() {
       <div className="panel-heading">
         <h2>محطات شبكة النقل الجامعي</h2>
         <select
+          id="stops-route-filter"
           aria-label="تصفية المحطات حسب الخط"
           className="bg-background border rounded-md p-2 text-xs"
           value={route}
@@ -221,6 +222,7 @@ function Users({ module }: { module: string }) {
             <label className="search-field">
               <Search />
               <input
+                id="users-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="البحث عن مستخدم"
@@ -228,6 +230,7 @@ function Users({ module }: { module: string }) {
               />
             </label>
             <select
+              id="users-type-filter"
               aria-label="نوع المستخدم"
               className="bg-background rounded-md border px-3 text-xs"
               value={filter}
@@ -327,6 +330,7 @@ function Operations() {
             <p>{day === "today" ? "الخميس، ٣ ديسمبر ٢٠٢٦" : "الجمعة، ٤ ديسمبر ٢٠٢٦"}</p>
           </div>
           <select
+            id="operations-day"
             value={day}
             onChange={(e) => setDay(e.target.value)}
             aria-label="يوم الرحلات"
@@ -400,11 +404,11 @@ function Settings() {
         <div className="grid grid-cols-2 gap-4">
           <label className="field">
             اسم المؤسسة
-            <input defaultValue="جامعة القاهرة" onChange={() => setSaved(false)} />
+            <input id="institution-name" name="institutionName" defaultValue="جامعة القاهرة" onChange={() => setSaved(false)} />
           </label>
           <label className="field">
             اللغة
-            <select defaultValue="ar">
+            <select id="interface-language" name="language" defaultValue="ar">
               <option value="ar">العربية</option>
             </select>
           </label>
@@ -420,6 +424,7 @@ function Settings() {
             <label key={s} className="flex justify-between gap-5 items-center py-3 text-xs">
               {s}
               <input
+                id={`notification-${i}`}
                 type="checkbox"
                 defaultChecked={i !== 3}
                 onChange={() => setSaved(false)}
@@ -505,6 +510,7 @@ function Support() {
             <div className="relative">
               <Search className="absolute right-3 top-2.5 text-muted-foreground" size={16} />
               <input
+                id="support-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full rounded-full border bg-background py-2 pr-9 pl-3 text-xs"
@@ -613,6 +619,7 @@ function Support() {
                 <span className="text-[10px] text-muted-foreground mr-auto">متاح الآن</span>
               </div>
               <textarea
+                id="support-reply"
                 aria-label="اكتب ردك للمستخدم"
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}

@@ -35,6 +35,7 @@ export function TripChart() {
         </div>
         <div className="flex items-center gap-1 text-[10px]">
           <select
+            id="trip-period"
             aria-label="فترة إحصائيات الرحلات"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}

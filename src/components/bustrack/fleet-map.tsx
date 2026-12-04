@@ -154,6 +154,7 @@ export default function FleetMap({
     <div className="map-wrap">
       <div ref={container} className="fleet-map" aria-label="خريطة مواقع الحافلات وخطوط النقل" />
       <select
+        id="map-route-filter"
         className="map-route-filter"
         value={route}
         onChange={(e) => setRoute(e.target.value)}

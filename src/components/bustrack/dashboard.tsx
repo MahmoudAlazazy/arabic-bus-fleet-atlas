@@ -144,6 +144,7 @@ export function FleetTable({
           <label className="search-field flex-1">
             <Search />
             <input
+              id="fleet-table-search"
               className="!w-full"
               aria-label="البحث في جدول الحافلات"
               value={query}
