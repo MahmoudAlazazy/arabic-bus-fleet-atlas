@@ -182,6 +182,15 @@ export function UtilizationChart() {
     </section>
   );
 }
+
+export default function DashboardCharts() {
+  return (
+    <div className="dashboard-lower">
+      <TripChart />
+      <UtilizationChart />
+    </div>
+  );
+}
 export function PassengerChart() {
   return (
     <section className="panel">

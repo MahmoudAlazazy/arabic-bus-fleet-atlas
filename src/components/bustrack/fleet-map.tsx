@@ -110,17 +110,37 @@ export default function FleetMap({
       .forEach((b) => {
         const color = routes.find((r) => r.id === b.route)?.color ?? "orange";
         L.marker([b.lat, b.lng], {
+          busId: b.id,
           icon: L.divIcon({
             className: `bus-map-marker ${color} ${selected === b.id ? "selected" : ""} ${b.status === "offline" || b.status === "maintenance" ? "inactive" : ""}`,
             html: `${busIcon}<span class="bus-map-label">${b.id}</span>`,
             iconSize: [31, 31],
             iconAnchor: [15, 15],
           }),
-        })
+        } as L.MarkerOptions & { busId: string })
           .on("click", () => setSelected(b.id))
           .addTo(group);
       });
-  }, [buses, route, selected]);
+  }, [buses, route]);
+  useEffect(() => {
+    const group = markerLayer.current;
+    if (!group) return;
+    group.eachLayer((layer) => {
+      if (!(layer instanceof L.Marker)) return;
+      const marker = layer as L.Marker & { options: L.MarkerOptions & { busId?: string } };
+      const busId = marker.options.busId;
+      if (!busId) return;
+      const busRecord = buses.find((item) => item.id === busId);
+      if (!busRecord) return;
+      const color = routes.find((r) => r.id === busRecord.route)?.color ?? "orange";
+      marker.setIcon(L.divIcon({
+        className: `bus-map-marker ${color} ${selected === busId ? "selected" : ""} ${busRecord.status === "offline" || busRecord.status === "maintenance" ? "inactive" : ""}`,
+        html: `${busIcon}<span class="bus-map-label">${busId}</span>`,
+        iconSize: [31, 31],
+        iconAnchor: [15, 15],
+      }));
+    });
+  }, [buses, selected]);
   function changeLayer() {
     const next = !satellite;
     setSatellite(next);

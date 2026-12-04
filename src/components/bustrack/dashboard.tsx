@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, ClientOnly } from "@tanstack/react-router";
 import {
   Bus,
@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBusTrack } from "./context";
-import { TripChart, UtilizationChart } from "./charts";
 import {
   initialBuses,
   routes,
@@ -40,6 +39,7 @@ import {
 import { exportReport } from "./dialogs";
 import busPhoto from "@/assets/Bus.jpg";
 const FleetMap = lazy(() => import("./fleet-map"));
+const DashboardCharts = lazy(() => import("./charts"));
 export function MapPanel() {
   const { buses, setDetails } = useBusTrack();
   const [expanded, setExpanded] = useState(false);
@@ -109,7 +109,7 @@ export function FleetTable({
   const { buses, query, setQuery, setDetails, setAction } = useBusTrack();
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
-  const results = filterBuses(buses, query, status);
+  const results = useMemo(() => filterBuses(buses, query, status), [buses, query, status]);
   const displayed = full ? results.slice((page - 1) * 6, page * 6) : results.slice(0, 5);
   return (
     <section className="panel table-panel">
@@ -622,10 +622,9 @@ export function Dashboard() {
         <MapPanel />
         <AlertsPanel />
       </div>
-      <div className="dashboard-lower">
-        <TripChart />
-        <UtilizationChart />
-      </div>
+      <Suspense fallback={<div className="dashboard-lower" aria-hidden="true"><div className="panel chart-box animate-pulse" /><div className="panel chart-box animate-pulse" /></div>}>
+        <DashboardCharts />
+      </Suspense>
       <FleetTable />
       <div className="bottom-grid">
         <RoutesPanel />
