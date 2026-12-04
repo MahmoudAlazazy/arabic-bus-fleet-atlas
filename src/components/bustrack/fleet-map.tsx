@@ -49,7 +49,7 @@ export default function FleetMap({
     if (!container.current || map.current) return;
     const instance = L.map(container.current, {
       zoomControl: false,
-      attributionControl: true,
+      attributionControl: false,
       scrollWheelZoom: false,
       zoomAnimation: false,
       fadeAnimation: false,
@@ -57,7 +57,6 @@ export default function FleetMap({
     }).setView([30.024, 31.207], 13.5);
     map.current = instance;
     tileLayer.current = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(instance);
     markerLayer.current = L.layerGroup().addTo(instance);
