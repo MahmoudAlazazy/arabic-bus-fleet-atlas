@@ -656,10 +656,6 @@ export function Footer() {
   return (
     <footer className="page-footer">
       <span>© ٢٠٢٦ BusTrack. جميع الحقوق محفوظة.</span>
-      <span className="flex gap-2 items-center">
-        <i className="status-dot" />
-        بيئة عرض تجريبية · آخر تحديث منذ لحظات
-      </span>
     </footer>
   );
 }
