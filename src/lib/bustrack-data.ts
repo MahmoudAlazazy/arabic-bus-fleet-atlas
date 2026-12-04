@@ -7,6 +7,7 @@ export type BusRecord = {
   route: string;
   status: BusStatus;
   seats: number;
+  passengers: number;
   lat: number;
   lng: number;
 };
@@ -34,6 +35,7 @@ export const initialBuses: BusRecord[] = [
     route: "R-01",
     status: "active",
     seats: 48,
+    passengers: 48,
     lat: 30.023,
     lng: 31.211,
   },
@@ -44,6 +46,7 @@ export const initialBuses: BusRecord[] = [
     route: "R-02",
     status: "active",
     seats: 45,
+    passengers: 31,
     lat: 30.031,
     lng: 31.202,
   },
@@ -54,6 +57,7 @@ export const initialBuses: BusRecord[] = [
     route: "R-03",
     status: "active",
     seats: 48,
+    passengers: 40,
     lat: 30.017,
     lng: 31.192,
   },
@@ -64,6 +68,7 @@ export const initialBuses: BusRecord[] = [
     route: "R-01",
     status: "available",
     seats: 50,
+    passengers: 0,
     lat: 30.028,
     lng: 31.218,
   },
@@ -74,6 +79,7 @@ export const initialBuses: BusRecord[] = [
     route: "R-02",
     status: "maintenance",
     seats: 45,
+    passengers: 12,
     lat: 30.013,
     lng: 31.207,
   },
@@ -84,6 +90,7 @@ export const initialBuses: BusRecord[] = [
     route: "R-03",
     status: "offline",
     seats: 48,
+    passengers: 0,
     lat: 30.021,
     lng: 31.184,
   },
@@ -220,4 +227,17 @@ export function assignDriver(
   driver: string,
 ): BusRecord[] {
   return buses.map((bus) => (bus.id === busId ? { ...bus, driver } : bus));
+}
+
+/** Clamp a passenger count between 0 and the bus's seat capacity. */
+export function changePassengers(buses: BusRecord[], id: string, delta: number): BusRecord[] {
+  return buses.map((b) =>
+    b.id === id ? { ...b, passengers: Math.min(b.seats, Math.max(0, b.passengers + delta)) } : b,
+  );
+}
+export function occupancyLabel(bus: Pick<BusRecord, "seats" | "passengers">): string {
+  const free = bus.seats - bus.passengers;
+  if (free <= 0) return "كامل العدد";
+  if (bus.passengers === 0) return "فارغ";
+  return free === 1 ? "مقعد واحد فاضي" : `${free} مقعد فاضي`;
 }

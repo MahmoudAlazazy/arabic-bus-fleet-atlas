@@ -36,6 +36,7 @@ import {
   activities,
   type BusRecord,
   type BusStatusFilter,
+  occupancyLabel,
 } from "@/lib/bustrack-data";
 import { exportReport } from "./dialogs";
 import busPhoto from "@/assets/Bus.jpg";
@@ -204,7 +205,7 @@ export function FleetTable({
                     </div>
                     <div>
                       <strong dir="ltr">{b.id}</strong>
-                      <small>{b.seats} مقعدًا</small>
+                      <small>{b.passengers}/{b.seats} · {occupancyLabel(b)}</small>
                     </div>
                   </div>
                 </td>

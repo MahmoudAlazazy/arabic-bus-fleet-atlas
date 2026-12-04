@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useBusTrack } from "./context";
-import { routes, statusLabels, assignDriver, type BusRecord } from "@/lib/bustrack-data";
+import { routes, statusLabels, assignDriver, changePassengers, occupancyLabel, type BusRecord } from "@/lib/bustrack-data";
 import busPhoto from "@/assets/Bus.jpg";
 export function exportReport(buses: BusRecord[]) {
   const fix = (v: string) => {
@@ -191,6 +191,7 @@ export function ActionDialogs() {
           route: String(data.get("route")),
           status: "available",
           seats: Number(data.get("seats")),
+          passengers: 0,
           lat: 30.016,
           lng: 31.21,
         },
@@ -531,10 +532,7 @@ export function ActionDialogs() {
                     {details.driver}
                   </strong>
                 </div>
-                <div>
-                  <span>سعة الركاب</span>
-                  <strong>{details.seats} راكبًا</strong>
-                </div>
+                <PassengerCounter busId={details.id} />
                 <div>
                   <span>الخط الثابت</span>
                   <strong>{routes.find((r) => r.id === details.route)?.name}</strong>
@@ -561,5 +559,28 @@ export function ActionDialogs() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function PassengerCounter({ busId }: { busId: string }) {
+  const { buses, setBuses } = useBusTrack();
+  const bus = buses.find((b) => b.id === busId);
+  if (!bus) return null;
+  const full = bus.passengers >= bus.seats;
+  const change = (delta: number) => setBuses((prev) => changePassengers(prev, busId, delta));
+  return (
+    <div className="col-span-full">
+      <span>الركاب حاليًا</span>
+      <div className="mt-1 flex items-center justify-between gap-3">
+        <strong>
+          {bus.passengers} / {bus.seats}{" "}
+          <span className={full ? "text-destructive" : "text-primary"}>— {occupancyLabel(bus)}</span>
+        </strong>
+        <div className="flex gap-2">
+          <button type="button" className="rounded-md border border-border px-3 py-1 text-sm disabled:opacity-40" disabled={bus.passengers <= 0} onClick={() => change(-1)}>نزول راكب</button>
+          <button type="button" className="rounded-md bg-primary px-3 py-1 text-sm text-primary-foreground disabled:opacity-40" disabled={full} onClick={() => change(1)}>صعود راكب</button>
+        </div>
+      </div>
+    </div>
   );
 }

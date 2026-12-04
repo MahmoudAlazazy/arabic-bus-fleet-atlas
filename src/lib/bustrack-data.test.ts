@@ -36,3 +36,12 @@ describe("BusTrack operational rules", () => {
     expect(updated.find((b) => b.id === "BUS-012")).toEqual(initialBuses[1]);
   });
 });
+
+import { changePassengers, occupancyLabel } from "./bustrack-data";
+describe("bus occupancy", () => {
+  const bus = { id: "X", seats: 2, passengers: 2 } as import("./bustrack-data").BusRecord;
+  it("never exceeds seat capacity", () => expect(changePassengers([bus], "X", 1)[0]?.passengers).toBe(2));
+  it("frees a seat when a passenger gets off", () => expect(occupancyLabel({ seats: 2, passengers: 1 })).toBe("مقعد واحد فاضي"));
+  it("shows full when every seat is taken", () => expect(occupancyLabel(bus)).toBe("كامل العدد"));
+  it("never goes below zero", () => expect(changePassengers([{ ...bus, passengers: 0 }], "X", -1)[0]?.passengers).toBe(0));
+});
