@@ -18,7 +18,8 @@ const types = {
 };
 
 const securityHeaders = {
-  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; form-action 'self'; upgrade-insecure-requests",
+  "Content-Security-Policy":
+    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; form-action 'self'; upgrade-insecure-requests",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -39,7 +40,8 @@ const server = createServer((request, response) => {
     return;
   }
   const requested = join(root, pathname);
-  const file = existsSync(requested) && statSync(requested).isFile() ? requested : join(root, "index.html");
+  const file =
+    existsSync(requested) && statSync(requested).isFile() ? requested : join(root, "index.html");
 
   if (!existsSync(file)) {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", ...securityHeaders });
@@ -47,7 +49,10 @@ const server = createServer((request, response) => {
     return;
   }
 
-  response.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream", ...securityHeaders });
+  response.writeHead(200, {
+    "Content-Type": types[extname(file)] || "application/octet-stream",
+    ...securityHeaders,
+  });
   if (request.method === "HEAD") {
     response.end();
     return;

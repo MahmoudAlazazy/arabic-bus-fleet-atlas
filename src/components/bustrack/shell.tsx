@@ -142,6 +142,7 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
   const [mobile, setMobile] = useState(false);
   const [popover, setPopover] = useState<"notifications" | "profile" | null>(null);
   const [unread, setUnread] = useState(true);
+  const showBrandCopy = false;
   useEffect(() => {
     setMobile(false);
     setPopover(null);
@@ -158,7 +159,7 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
       <aside className="sidebar">
         <Link to="/" className="brand text-foreground no-underline">
           <img className="brand-logo" src={sidebarLogo} alt="شعار تتبع الحافلات المدرسية" />
-          {false && (
+          {showBrandCopy && (
             <div className="brand-copy">
               <div className="brand-word" dir="ltr">
                 Bus<span>Track</span>

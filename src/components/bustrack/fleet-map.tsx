@@ -4,8 +4,7 @@ import { Plus, Minus, Layers, LocateFixed, Bus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type BusRecord, routes, statusLabels } from "@/lib/bustrack-data";
 import busPhoto from "@/assets/Bus.jpg";
-const busIcon =
-  `<img src="${busPhoto}" alt="" aria-hidden="true" />`;
+const busIcon = `<img src="${busPhoto}" alt="" aria-hidden="true" />`;
 const paths: Record<string, L.LatLngExpression[]> = {
   "R-01": [
     [30.011, 31.209],
@@ -121,7 +120,7 @@ export default function FleetMap({
           .on("click", () => setSelected(b.id))
           .addTo(group);
       });
-  }, [buses, route]);
+  }, [buses, route, selected]);
   useEffect(() => {
     const group = markerLayer.current;
     if (!group) return;
@@ -133,12 +132,14 @@ export default function FleetMap({
       const busRecord = buses.find((item) => item.id === busId);
       if (!busRecord) return;
       const color = routes.find((r) => r.id === busRecord.route)?.color ?? "orange";
-      marker.setIcon(L.divIcon({
-        className: `bus-map-marker ${color} ${selected === busId ? "selected" : ""} ${busRecord.status === "offline" || busRecord.status === "maintenance" ? "inactive" : ""}`,
-        html: `${busIcon}<span class="bus-map-label">${busId}</span>`,
-        iconSize: [31, 31],
-        iconAnchor: [15, 15],
-      }));
+      marker.setIcon(
+        L.divIcon({
+          className: `bus-map-marker ${color} ${selected === busId ? "selected" : ""} ${busRecord.status === "offline" || busRecord.status === "maintenance" ? "inactive" : ""}`,
+          html: `${busIcon}<span class="bus-map-label">${busId}</span>`,
+          iconSize: [31, 31],
+          iconAnchor: [15, 15],
+        }),
+      );
     });
   }, [buses, selected]);
   function changeLayer() {

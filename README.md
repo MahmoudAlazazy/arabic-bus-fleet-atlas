@@ -47,16 +47,16 @@ BusTrack هو نظام إدارة وتشغيل للنقل الجامعي، مص�
 
 ## 🧱 التقنية المستخدمة
 
-| الطبقة | التقنية |
-| --- | --- |
-| الواجهة | React 19 + TypeScript |
-| البناء والتطوير | Vite 8 |
-| التوجيه | TanStack Router / TanStack Start |
-| التصميم | Tailwind CSS 4 + Radix UI |
-| الخرائط | Leaflet |
-| الرسوم البيانية | Recharts |
-| الاختبارات | Vitest + Testing Library |
-| إدارة الإصدارات | Git & GitHub |
+| الطبقة          | التقنية                          |
+| --------------- | -------------------------------- |
+| الواجهة         | React 19 + TypeScript            |
+| البناء والتطوير | Vite 8                           |
+| التوجيه         | TanStack Router / TanStack Start |
+| التصميم         | Tailwind CSS 4 + Radix UI        |
+| الخرائط         | Leaflet                          |
+| الرسوم البيانية | Recharts                         |
+| الاختبارات      | Vitest + Testing Library         |
+| إدارة الإصدارات | Git & GitHub                     |
 
 ## 🚀 التشغيل محليًا
 

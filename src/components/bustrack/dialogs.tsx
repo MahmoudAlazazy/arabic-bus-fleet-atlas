@@ -7,30 +7,82 @@ import { useBusTrack } from "./context";
 import { routes, statusLabels, assignDriver, type BusRecord } from "@/lib/bustrack-data";
 import busPhoto from "@/assets/Bus.jpg";
 export function exportReport(buses: BusRecord[]) {
-  const fix = (v: string) => { try { return decodeURIComponent(escape(v)); } catch { return v; } };
-  const esc = (v: string | number) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const fix = (v: string) => {
+    try {
+      return decodeURIComponent(escape(v));
+    } catch {
+      return v;
+    }
+  };
+  const esc = (v: string | number) =>
+    String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const headers = ["م", "رقم الحافلة", "رقم اللوحة", "السائق", "الخط", "الحالة", "السعة"];
-  const body = buses.slice().sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).map((b, i) => [i + 1, b.id, fix(b.plate), fix(b.driver), b.route, fix(statusLabels[b.status]), b.seats]).map(r => `<Row>${r.map((v, i) => `<Cell ss:StyleID="${i === 0 || i === 1 || i === 4 || i === 6 ? "c" : "t"}"><Data ss:Type="${typeof v === "number" ? "Number" : "String"}">${esc(v)}</Data></Cell>`).join("")}</Row>`).join("");
-  const report = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel"><Styles><Style ss:ID="Default"><Font ss:FontName="Arial" ss:Size="10"/></Style><Style ss:ID="title"><Font ss:FontName="Arial" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#17365D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="sub"><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="h"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F4E78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="t"><Alignment ss:Horizontal="Right"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#D9E2F3"/></Borders></Style><Style ss:ID="c"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#D9E2F3"/></Borders></Style></Styles><Worksheet ss:Name="تقرير الأسطول"><Table><Column ss:Width="40"/><Column ss:Width="90"/><Column ss:Width="145"/><Column ss:Width="160"/><Column ss:Width="70"/><Column ss:Width="110"/><Column ss:Width="60"/><Row ss:Height="32"><Cell ss:MergeAcross="6" ss:StyleID="title"><Data ss:Type="String">${esc(fix("سجل حافلات النقل المدرسي | BusTrack"))}</Data></Cell></Row><Row ss:Height="22"><Cell ss:MergeAcross="6" ss:StyleID="sub"><Data ss:Type="String">${esc(fix("نموذج سجل تشغيل الحافلات والرحلات اليومية"))}</Data></Cell></Row><Row ss:Height="10"/><Row ss:Height="26" x:AutoFilter="R4C1:R4C7">${headers.map(h => `<Cell ss:StyleID="h"><Data ss:Type="String">${esc(fix(h))}</Data></Cell>`).join("")}</Row>${body}</Table></Worksheet></Workbook>`;
-  const url = URL.createObjectURL(new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" })); const link = document.createElement("a"); link.href = url; link.download = "BusTrack-fleet-report.xls"; link.click(); URL.revokeObjectURL(url); toast.success("تم تنزيل التقرير بنفس تنسيق السجل");
+  const body = buses
+    .slice()
+    .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+    .map((b, i) => [
+      i + 1,
+      b.id,
+      fix(b.plate),
+      fix(b.driver),
+      b.route,
+      fix(statusLabels[b.status]),
+      b.seats,
+    ])
+    .map(
+      (r) =>
+        `<Row>${r.map((v, i) => `<Cell ss:StyleID="${i === 0 || i === 1 || i === 4 || i === 6 ? "c" : "t"}"><Data ss:Type="${typeof v === "number" ? "Number" : "String"}">${esc(v)}</Data></Cell>`).join("")}</Row>`,
+    )
+    .join("");
+  const report = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel"><Styles><Style ss:ID="Default"><Font ss:FontName="Arial" ss:Size="10"/></Style><Style ss:ID="title"><Font ss:FontName="Arial" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#17365D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="sub"><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="h"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F4E78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="t"><Alignment ss:Horizontal="Right"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#D9E2F3"/></Borders></Style><Style ss:ID="c"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#D9E2F3"/></Borders></Style></Styles><Worksheet ss:Name="تقرير الأسطول"><Table><Column ss:Width="40"/><Column ss:Width="90"/><Column ss:Width="145"/><Column ss:Width="160"/><Column ss:Width="70"/><Column ss:Width="110"/><Column ss:Width="60"/><Row ss:Height="32"><Cell ss:MergeAcross="6" ss:StyleID="title"><Data ss:Type="String">${esc(fix("سجل حافلات النقل المدرسي | BusTrack"))}</Data></Cell></Row><Row ss:Height="22"><Cell ss:MergeAcross="6" ss:StyleID="sub"><Data ss:Type="String">${esc(fix("نموذج سجل تشغيل الحافلات والرحلات اليومية"))}</Data></Cell></Row><Row ss:Height="10"/><Row ss:Height="26" x:AutoFilter="R4C1:R4C7">${headers.map((h) => `<Cell ss:StyleID="h"><Data ss:Type="String">${esc(fix(h))}</Data></Cell>`).join("")}</Row>${body}</Table></Worksheet></Workbook>`;
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "BusTrack-fleet-report.xls";
+  link.click();
+  URL.revokeObjectURL(url);
+  toast.success("تم تنزيل التقرير بنفس تنسيق السجل");
 }
 
 function exportLegacyPlainReport(buses: BusRecord[]) {
   const fixArabic = (value: string) => {
-    try { return decodeURIComponent(escape(value)); } catch { return value; }
+    try {
+      return decodeURIComponent(escape(value));
+    } catch {
+      return value;
+    }
   };
-  const escapeXml = (value: string | number) => String(value)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;").replace(/'/g, "&apos;");
+  const escapeXml = (value: string | number) =>
+    String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
   const columns = ["م", "رقم الحافلة", "رقم اللوحة", "السائق", "الخط", "الحالة", "السعة"];
   const rows = buses
     .slice()
     .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
-    .map((bus, index) => [index + 1, bus.id, fixArabic(bus.plate), fixArabic(bus.driver), bus.route, fixArabic(statusLabels[bus.status]), bus.seats])
-    .map((row) => `<Row>${row.map((value, index) => `<Cell ss:StyleID="${index === 0 || index === 1 || index === 4 || index === 6 ? "center" : "text"}"><Data ss:Type="${typeof value === "number" ? "Number" : "String"}">${escapeXml(value)}</Data></Cell>`).join("")}</Row>`)
+    .map((bus, index) => [
+      index + 1,
+      bus.id,
+      fixArabic(bus.plate),
+      fixArabic(bus.driver),
+      bus.route,
+      fixArabic(statusLabels[bus.status]),
+      bus.seats,
+    ])
+    .map(
+      (row) =>
+        `<Row>${row.map((value, index) => `<Cell ss:StyleID="${index === 0 || index === 1 || index === 4 || index === 6 ? "center" : "text"}"><Data ss:Type="${typeof value === "number" ? "Number" : "String"}">${escapeXml(value)}</Data></Cell>`).join("")}</Row>`,
+    )
     .join("");
   const report = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Default"><Font ss:FontName="Arial" ss:Size="10"/><Alignment ss:Vertical="Center"/></Style><Style ss:ID="header"><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#000000"/></Borders></Style><Style ss:ID="text"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#BFBFBF"/></Borders></Style><Style ss:ID="center"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#BFBFBF"/></Borders></Style></Styles><Worksheet ss:Name="تقرير الأسطول"><Table><Column ss:Width="40"/><Column ss:Width="90"/><Column ss:Width="145"/><Column ss:Width="160"/><Column ss:Width="70"/><Column ss:Width="110"/><Column ss:Width="60"/><Row ss:Height="26">${columns.map((column) => `<Cell ss:StyleID="header"><Data ss:Type="String">${escapeXml(fixArabic(column))}</Data></Cell>`).join("")}</Row>${rows}</Table></Worksheet></Workbook>`;
-  const url = URL.createObjectURL(new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" }));
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" }),
+  );
   const link = document.createElement("a");
   link.href = url;
   link.download = "BusTrack-fleet-report.xls";
@@ -41,21 +93,40 @@ function exportLegacyPlainReport(buses: BusRecord[]) {
 
 function exportStyledExcelReport(buses: BusRecord[]) {
   const fixArabic = (value: string) => {
-    try { return decodeURIComponent(escape(value)); } catch { return value; }
+    try {
+      return decodeURIComponent(escape(value));
+    } catch {
+      return value;
+    }
   };
-  const escapeXml = (value: string | number) => String(value)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;").replace(/'/g, "&apos;");
-  const counts = buses.reduce((acc, bus) => {
-    acc[bus.status] += 1;
-    return acc;
-  }, { active: 0, available: 0, maintenance: 0, offline: 0 } as Record<BusRecord["status"], number>);
-  const rows = buses.slice().sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).map((bus, index) => `
-    <Row><Cell ss:StyleID="cellCenter"><Data ss:Type="Number">${index + 1}</Data></Cell><Cell ss:StyleID="cellCode"><Data ss:Type="String">${escapeXml(bus.id)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(bus.plate))}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(bus.driver))}</Data></Cell><Cell ss:StyleID="cellCode"><Data ss:Type="String">${escapeXml(bus.route)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(statusLabels[bus.status]))}</Data></Cell><Cell ss:StyleID="cellCenter"><Data ss:Type="Number">${bus.seats}</Data></Cell></Row>`).join("");
+  const escapeXml = (value: string | number) =>
+    String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  const counts = buses.reduce(
+    (acc, bus) => {
+      acc[bus.status] += 1;
+      return acc;
+    },
+    { active: 0, available: 0, maintenance: 0, offline: 0 } as Record<BusRecord["status"], number>,
+  );
+  const rows = buses
+    .slice()
+    .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+    .map(
+      (bus, index) => `
+    <Row><Cell ss:StyleID="cellCenter"><Data ss:Type="Number">${index + 1}</Data></Cell><Cell ss:StyleID="cellCode"><Data ss:Type="String">${escapeXml(bus.id)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(bus.plate))}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(bus.driver))}</Data></Cell><Cell ss:StyleID="cellCode"><Data ss:Type="String">${escapeXml(bus.route)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(fixArabic(statusLabels[bus.status]))}</Data></Cell><Cell ss:StyleID="cellCenter"><Data ss:Type="Number">${bus.seats}</Data></Cell></Row>`,
+    )
+    .join("");
   const report = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles>
     <Style ss:ID="Default"><Font ss:FontName="Arial" ss:Size="10"/><Alignment ss:Vertical="Center"/></Style><Style ss:ID="title"><Font ss:FontName="Arial" ss:Size="18" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#14213D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="subtitle"><Font ss:FontName="Arial" ss:Color="#6B7280"/><Alignment ss:Horizontal="Right"/></Style><Style ss:ID="kpiLabel"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#B08D57" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="kpiValue"><Font ss:Size="16" ss:Bold="1" ss:Color="#14213D"/><Interior ss:Color="#F5F1EA" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F3A5F" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="cell"><Alignment ss:Horizontal="Right"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5E7EB"/></Borders></Style><Style ss:ID="cellCenter"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5E7EB"/></Borders></Style><Style ss:ID="cellCode"><Font ss:Color="#1F3A5F" ss:Bold="1"/><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5E7EB"/></Borders></Style></Styles>
   <Worksheet ss:Name="ملخص الأسطول"><Table><Column ss:Width="150"/><Column ss:Width="110"/><Column ss:Width="150"/><Column ss:Width="110"/><Row ss:Height="36"><Cell ss:MergeAcross="3" ss:StyleID="title"><Data ss:Type="String">${escapeXml(fixArabic("تقرير أسطول BusTrack"))}</Data></Cell></Row><Row><Cell ss:MergeAcross="3" ss:StyleID="subtitle"><Data ss:Type="String">${escapeXml(fixArabic("تقرير تشغيلي منظم · تم الإنشاء في ") + new Intl.DateTimeFormat("ar-EG", { dateStyle: "full", timeStyle: "short" }).format(new Date()))}</Data></Cell></Row><Row ss:Height="26"><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("إجمالي الحافلات"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${buses.length}</Data></Cell><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("في الخدمة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.active}</Data></Cell></Row><Row ss:Height="26"><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("متاحة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.available}</Data></Cell><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("تحتاج صيانة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.maintenance}</Data></Cell></Row><Row ss:Height="26"><Cell ss:StyleID="kpiLabel"><Data ss:Type="String">${escapeXml(fixArabic("خارج الخدمة"))}</Data></Cell><Cell ss:StyleID="kpiValue"><Data ss:Type="Number">${counts.offline}</Data></Cell></Row></Table></Worksheet><Worksheet ss:Name="تفاصيل الأسطول"><Table><Column ss:Width="45"/><Column ss:Width="90"/><Column ss:Width="145"/><Column ss:Width="160"/><Column ss:Width="70"/><Column ss:Width="110"/><Column ss:Width="65"/><Row ss:Height="36"><Cell ss:MergeAcross="6" ss:StyleID="title"><Data ss:Type="String">${escapeXml(fixArabic("تفاصيل الحافلات"))}</Data></Cell></Row><Row ss:Height="28">${["م", "رقم الحافلة", "رقم اللوحة", "السائق", "الخط", "الحالة", "السعة"].map((label) => `<Cell ss:StyleID="header"><Data ss:Type="String">${escapeXml(fixArabic(label))}</Data></Cell>`).join("")}</Row>${rows}</Table></Worksheet></Workbook>`;
-  const url = URL.createObjectURL(new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" }));
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + report], { type: "application/vnd.ms-excel;charset=utf-8;" }),
+  );
   const a = document.createElement("a");
   a.href = url;
   a.download = "BusTrack-fleet-report.xls";
@@ -81,8 +152,18 @@ function exportLegacyCsvReport(buses: BusRecord[]) {
   toast.success("تم تنزيل تقرير الأسطول");
 }
 export function ActionDialogs() {
-  const { action, setAction, buses, setBuses, details, setDetails, driverNames, setDriverNames, routes, setRoutes } =
-    useBusTrack();
+  const {
+    action,
+    setAction,
+    buses,
+    setBuses,
+    details,
+    setDetails,
+    driverNames,
+    setDriverNames,
+    routes,
+    setRoutes,
+  } = useBusTrack();
   const [reportReady, setReportReady] = useState(false);
   const titles = {
     bus: "إضافة حافلة جديدة",
@@ -135,14 +216,30 @@ export function ActionDialogs() {
         toast.error("رقم الخط موجود بالفعل");
         return;
       }
-      const stops = String(data.get("stops")).split("\n").map((stop) => stop.trim()).filter(Boolean);
+      const stops = String(data.get("stops"))
+        .split("\n")
+        .map((stop) => stop.trim())
+        .filter(Boolean);
       if (stops.length < 2) {
         toast.error("أدخل محطتين على الأقل");
         return;
       }
       const from = String(data.get("from")).trim();
       const to = String(data.get("to")).trim();
-      setRoutes((prev) => [...prev, { id, name: `${from} – ${to}`, from, to, stops, buses: 0, active: 0, duration: Number(data.get("duration")) || 30, color: "orange" }]);
+      setRoutes((prev) => [
+        ...prev,
+        {
+          id,
+          name: `${from} – ${to}`,
+          from,
+          to,
+          stops,
+          buses: 0,
+          active: 0,
+          duration: Number(data.get("duration")) || 30,
+          color: "orange",
+        },
+      ]);
       toast.success(`تمت إضافة الخط ${id} بالمحطات المحددة`);
     }
     if (action === "stop") {
@@ -153,12 +250,14 @@ export function ActionDialogs() {
         toast.error("اسم المحطة موجود بالفعل");
         return;
       }
-      setRoutes((prev) => prev.map((r) => {
-        if (r.id !== routeId) return r;
-        const stops = [...r.stops];
-        stops.splice(Math.max(0, Math.min(position - 1, stops.length)), 0, name);
-        return { ...r, stops };
-      }));
+      setRoutes((prev) =>
+        prev.map((r) => {
+          if (r.id !== routeId) return r;
+          const stops = [...r.stops];
+          stops.splice(Math.max(0, Math.min(position - 1, stops.length)), 0, name);
+          return { ...r, stops };
+        }),
+      );
       toast.success(`تمت إضافة المحطة ${name}`);
     }
     setAction(null);
@@ -327,21 +426,56 @@ export function ActionDialogs() {
               {action === "route" && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
-                    <label className="field">كود الخط<input name="id" dir="ltr" placeholder="R-04" pattern="R-[0-9]{2}" required /></label>
-                    <label className="field">المدة بالدقائق<input name="duration" type="number" min="1" defaultValue="30" required /></label>
+                    <label className="field">
+                      كود الخط
+                      <input name="id" dir="ltr" placeholder="R-04" pattern="R-[0-9]{2}" required />
+                    </label>
+                    <label className="field">
+                      المدة بالدقائق
+                      <input name="duration" type="number" min="1" defaultValue="30" required />
+                    </label>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
-                    <label className="field">نقطة البداية<input name="from" placeholder="الجامعة" required /></label>
-                    <label className="field">نقطة النهاية<input name="to" placeholder="الحي" required /></label>
+                    <label className="field">
+                      نقطة البداية
+                      <input name="from" placeholder="الجامعة" required />
+                    </label>
+                    <label className="field">
+                      نقطة النهاية
+                      <input name="to" placeholder="الحي" required />
+                    </label>
                   </div>
-                  <label className="field">محطات الخط <span className="text-muted-foreground">(كل محطة في سطر)</span><textarea name="stops" rows={5} placeholder={'البوابة الرئيسية\nكلية الهندسة\nالمحطة النهائية'} required /></label>
+                  <label className="field">
+                    محطات الخط <span className="text-muted-foreground">(كل محطة في سطر)</span>
+                    <textarea
+                      name="stops"
+                      rows={5}
+                      placeholder={"البوابة الرئيسية\nكلية الهندسة\nالمحطة النهائية"}
+                      required
+                    />
+                  </label>
                 </>
               )}
               {action === "stop" && (
                 <>
-                  <label className="field">اسم المحطة<input name="name" placeholder="ميدان التحرير" required /></label>
-                  <label className="field">الخط<select name="route" required>{routes.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.name}</option>)}</select></label>
-                  <label className="field">الترتيب<input name="position" type="number" min="1" defaultValue="2" required /></label>
+                  <label className="field">
+                    اسم المحطة
+                    <input name="name" placeholder="ميدان التحرير" required />
+                  </label>
+                  <label className="field">
+                    الخط
+                    <select name="route" required>
+                      {routes.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.id} · {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    الترتيب
+                    <input name="position" type="number" min="1" defaultValue="2" required />
+                  </label>
                 </>
               )}
               <div className="flex gap-2 mt-2">
