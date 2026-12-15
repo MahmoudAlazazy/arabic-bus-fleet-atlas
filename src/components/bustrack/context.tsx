@@ -78,9 +78,6 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
     if (signedIn) void load();
   }, [signedIn, load]);
 
-  if (!signedIn) {
-    return <SignIn onSignedIn={() => setSignedIn(true)} />;
-  }
   const value = useMemo<Context>(
     () => ({
       buses,
@@ -103,6 +100,9 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
     }),
     [buses, query, action, details, driverNames, routes, metrics, drivers, loading, error, load],
   );
+  if (!signedIn) {
+    return <SignIn onSignedIn={() => setSignedIn(true)} />;
+  }
   return <BusTrackContext.Provider value={value}>{children}</BusTrackContext.Provider>;
 }
 export function useBusTrack() {
