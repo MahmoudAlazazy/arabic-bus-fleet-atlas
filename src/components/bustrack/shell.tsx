@@ -136,7 +136,7 @@ function Navigation() {
   );
 }
 function ShellContent({ children }: { children: React.ReactNode }) {
-  const { query, setQuery, setAction, notifications, unread, reloadNotifications, error, signOut } =
+  const { query, setQuery, setAction, notifications, unread, reloadNotifications, error, signOut, me } =
     useBusTrack();
   const path = useLocation().pathname;
   const navigate = useNavigate();
@@ -172,8 +172,8 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         <Navigation />
         <div className="sidebar-bottom">
           <div className="system-status">
-            <i className="status-dot" />
-            جميع الأنظمة تعمل بكفاءة
+            <i className={`status-dot ${error ? "offline" : ""}`} />
+            {error ? "في مشكلة في الاتصال بالسيرفر" : "متصل بالسيرفر"}
             <ShieldCheck className="mr-auto" size={13} />
           </div>
           <Button
@@ -280,10 +280,12 @@ function ShellContent({ children }: { children: React.ReactNode }) {
                 aria-label="قائمة الحساب"
                 onClick={() => setPopover(popover === "profile" ? null : "profile")}
               >
-                <img className="avatar" src={personPhoto} alt="محمود العزازي" />
+                <img className="avatar" src={personPhoto} alt={me?.full_name ?? "حساب المشغّل"} />
                 <div className="profile-copy">
-                  <div className="text-[11px] font-semibold">محمود العزازي</div>
-                  <div className="text-[9px] text-muted-foreground mt-1">المدير العام</div>
+                  <div className="text-[11px] font-semibold">{me?.full_name ?? "—"}</div>
+                  <div className="text-[9px] text-muted-foreground mt-1">
+                    {me?.role === "admin" ? "مدير الأسطول" : (me?.role ?? "")}
+                  </div>
                 </div>
                 <ChevronDown size={12} className="profile-chevron mr-2" />
               </Button>
