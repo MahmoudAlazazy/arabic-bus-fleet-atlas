@@ -1,14 +1,4 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# The fleet console is an internal operations tool, not a public site. Nothing
+# here is meant for a search index, so every crawler is told to stay out.
 User-agent: *
-Allow: /
+Disallow: /

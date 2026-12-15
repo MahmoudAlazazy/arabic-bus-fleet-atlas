@@ -17,6 +17,11 @@ dist-ssr
 .vercel
 *.local
 
+# Local environment files: credentials never belong in the repo
+.env
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
