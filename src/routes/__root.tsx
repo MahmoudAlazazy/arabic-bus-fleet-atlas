@@ -102,7 +102,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
   }),
-  shellComponent: RootShell,
+  // The static (Pages) build mounts this tree inside <div id="root">, so it must
+  // not render <html>/<body>: React binds those as document singletons, and the
+  // first click in a field then walks into a fiber cycle and freezes the tab.
+  shellComponent: import.meta.env["VITE_STATIC_SHELL"] === "1" ? PassthroughShell : RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
@@ -120,6 +123,10 @@ function RootShell({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
+}
+
+function PassthroughShell({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }
 
 function RootComponent() {
