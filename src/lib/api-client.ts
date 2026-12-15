@@ -10,6 +10,7 @@ const BASE_URL = (env["VITE_WASALNI_API_URL"] ?? "https://wasalni-api-65v8.onren
 );
 const PREFIX = `${BASE_URL}/api/v1`;
 const TOKEN_KEY = "wasalni-admin-token";
+const REFRESH_KEY = "wasalni-admin-refresh";
 
 export class ApiError extends Error {
   constructor(
@@ -30,6 +31,13 @@ function readStoredToken(): string | null {
 }
 
 let accessToken: string | null = readStoredToken();
+let refreshToken: string | null = (() => {
+  try {
+    return window.sessionStorage.getItem(REFRESH_KEY);
+  } catch {
+    return null;
+  }
+})();
 
 export function setToken(token: string | null) {
   accessToken = token;
@@ -43,6 +51,16 @@ export function setToken(token: string | null) {
 
 export function hasToken() {
   return Boolean(accessToken);
+}
+
+function rememberRefresh(token: string | null) {
+  refreshToken = token;
+  try {
+    if (token) window.sessionStorage.setItem(REFRESH_KEY, token);
+    else window.sessionStorage.removeItem(REFRESH_KEY);
+  } catch {
+    // Storage off: the refresh token lives for this tab only.
+  }
 }
 
 /** The server's own words for a failed request, including field-level details. */
@@ -103,17 +121,26 @@ export const api = {
 };
 
 export async function signInAsAdmin(email: string, password: string) {
-  const data = await api.post<{ access_token: string }>("/auth/login", { email, password });
+  const data = await api.post<{ access_token: string; refresh_token?: string }>("/auth/login", {
+    email,
+    password,
+  });
   setToken(data.access_token);
+  rememberRefresh(data.refresh_token ?? null);
   return data.access_token;
 }
 
-/** Ends the server session and forgets the token either way. */
+/**
+ * Ends the server session and forgets the token either way. The API needs the
+ * refresh token to close the session, so it is sent before anything is cleared.
+ */
 export async function signOut() {
+  const token = refreshToken;
   try {
-    await api.post("/auth/logout");
+    await api.post("/auth/logout", token ? { refresh_token: token } : {});
   } catch {
     // The token is dropped locally even when the server call fails.
   }
   setToken(null);
+  rememberRefresh(null);
 }
