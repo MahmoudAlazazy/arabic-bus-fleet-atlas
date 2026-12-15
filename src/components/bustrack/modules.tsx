@@ -35,7 +35,6 @@ import {
   type ApiThreadMessage,
 } from "@/lib/fleet-api";
 import { exportReport } from "./dialogs";
-import adminPhoto from "@/assets/administrator-portrait.asset.json";
 import personPhoto from "@/assets/person.jpg";
 function Drivers() {
   const { drivers, buses, setAction, query } = useBusTrack();
@@ -786,7 +785,7 @@ function Profile() {
       </div>
       <div className="p-6 flex items-start gap-6">
         <img
-          src={adminPhoto.url}
+          src={personPhoto}
           alt={me?.full_name ?? "مدير الأسطول"}
           className="size-24 rounded-full object-cover"
         />
