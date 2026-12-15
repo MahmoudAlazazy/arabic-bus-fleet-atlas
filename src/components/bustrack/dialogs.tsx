@@ -8,6 +8,8 @@ import { statusLabels, occupancyLabel, sinceLabel, type BusRecord } from "@/lib/
 import {
   addStation,
   addVehicle,
+  deleteVehicle,
+  updateVehicle,
   alightPassenger,
   approveApplication,
   assignDriverToRoute,
@@ -60,6 +62,9 @@ export function ActionDialogs() {
     useBusTrack();
   const [reportReady, setReportReady] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
   const pending = applications.filter((application) => application.status === "pending");
   const titles = {
     bus: "إضافة حافلة جديدة",
@@ -480,7 +485,11 @@ export function ActionDialogs() {
       <Dialog
         open={!!details}
         onOpenChange={(open) => {
-          if (!open) setDetails(null);
+          if (!open) {
+            setDetails(null);
+            setEditing(false);
+            setConfirmingDelete(false);
+          }
         }}
       >
         <DialogContent dir="rtl" className="max-w-md rounded-lg">
@@ -534,15 +543,122 @@ export function ActionDialogs() {
                   </strong>
                 </div>
               </div>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setDetails(null);
-                  setAction("assign");
-                }}
-              >
-                تغيير السائق المعين
-              </Button>
+              {editing ? (
+                <form
+                  className="grid gap-3"
+                  onSubmit={async (event) => {
+                    event.preventDefault();
+                    const data = new FormData(event.currentTarget);
+                    setBusy(true);
+                    try {
+                      const plate = String(data.get("plate") ?? "").trim();
+                      const model = String(data.get("model") ?? "").trim();
+                      const seats = Number(data.get("seats")) || 0;
+                      await updateVehicle(details.id, {
+                        ...(plate ? { plateNumber: plate } : {}),
+                        ...(model ? { model } : {}),
+                        ...(seats > 0 ? { capacity: seats } : {}),
+                      });
+                      toast.success("تم حفظ بيانات الحافلة");
+                      setEditing(false);
+                      setDetails(null);
+                      reload();
+                    } catch (failure) {
+                      toast.error(
+                        failure instanceof Error ? failure.message : "مش قادر أعدّل الحافلة",
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  <label className="field">
+                    رقم اللوحة
+                    <input name="plate" defaultValue={details.plate} required />
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="field">
+                      الموديل
+                      <input name="model" defaultValue={details.model} />
+                    </label>
+                    <label className="field">
+                      سعة الركاب
+                      <input
+                        name="seats"
+                        type="number"
+                        min="1"
+                        max="100"
+                        defaultValue={details.seats || 14}
+                      />
+                    </label>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" className="flex-1" disabled={busy}>
+                      <Check />
+                      {busy ? "بيحفظ..." : "حفظ التعديل"}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setEditing(false)}>
+                      إلغاء
+                    </Button>
+                  </div>
+                </form>
+              ) : confirmingDelete ? (
+                <div className="grid gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    حذف الحافلة {details.plate} نهائيًا من الأسطول. لو عليها رحلة شغالة السيرفر هيرفض.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          await deleteVehicle(details.id);
+                          toast.success("تم حذف الحافلة");
+                          setConfirmingDelete(false);
+                          setDetails(null);
+                          reload();
+                        } catch (failure) {
+                          toast.error(
+                            failure instanceof Error ? failure.message : "مش قادر أحذف الحافلة",
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      تأكيد الحذف
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setConfirmingDelete(false)}
+                    >
+                      إلغاء
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setDetails(null);
+                      setAction("assign");
+                    }}
+                  >
+                    تغيير السائق المعين
+                  </Button>
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    تعديل بيانات الحافلة
+                  </Button>
+                  <Button variant="destructive" onClick={() => setConfirmingDelete(true)}>
+                    حذف الحافلة
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </DialogContent>

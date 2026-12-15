@@ -391,6 +391,23 @@ export async function addVehicle(input: {
   });
 }
 
+/** Changes the fields the fleet table shows for one bus. */
+export async function updateVehicle(
+  vehicleId: string,
+  input: { plateNumber?: string; model?: string; capacity?: number },
+) {
+  return api.patch<{ vehicle: { id: string } }>(`/admin/vehicles/${vehicleId}`, {
+    ...(input.plateNumber ? { plate_number: input.plateNumber } : {}),
+    ...(input.model ? { model: input.model } : {}),
+    ...(input.capacity ? { capacity: input.capacity } : {}),
+  });
+}
+
+/** Retires a bus. The API refuses while a trip is still running on it. */
+export async function deleteVehicle(vehicleId: string) {
+  return api.delete(`/admin/vehicles/${vehicleId}`);
+}
+
 /** Puts a driver on a route with a bus: that is what the API calls a trip. */
 export async function assignDriverToRoute(input: {
   routeId: string;
