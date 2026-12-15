@@ -2,8 +2,8 @@
  * The dashboard talks to the same Wasalni API the two apps use. The admin signs
  * in once and the token is kept for the session.
  */
-const BASE_URL = (import.meta.env?.VITE_WASALNI_API_URL as string | undefined) ??
-  "https://wasalni-api-65v8.onrender.com";
+const env = import.meta.env as Record<string, string | undefined>;
+const BASE_URL = env["VITE_WASALNI_API_URL"] ?? "https://wasalni-api-65v8.onrender.com";
 const PREFIX = `${BASE_URL}/api/v1`;
 
 export class ApiError extends Error {
@@ -34,7 +34,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       ...(body ? { "content-type": "application/json" } : {}),
       ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const text = await response.text();
   const parsed = text ? JSON.parse(text) : {};

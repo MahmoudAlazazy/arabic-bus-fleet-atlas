@@ -95,7 +95,7 @@ type ApiRoute = {
 
 /** The routes the admin manages, in the shape the routes screen draws. */
 export async function loadRoutes(): Promise<RouteRecord[]> {
-  const data = await api.get<{ items: ApiRoute[] }>("/admin/routes");
+  const data = await api.get<{ items: ApiRoute[] }>("/routes");
   return (data.items ?? []).map((route) => {
     const stops = (route.stations ?? []).map((station) => station.name);
     return {

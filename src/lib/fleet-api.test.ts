@@ -31,9 +31,10 @@ describe("fleet api against the live API", () => {
     const snapshot = await loadFleet();
     expect(Array.isArray(snapshot.buses)).toBe(true);
     expect(snapshot.buses.length).toBeGreaterThan(0);
-    expect(snapshot.buses[0].plate).not.toBe("");
-    expect(snapshot.buses[0].driver).not.toBe("");
-    expect(typeof snapshot.buses[0].lat).toBe("number");
+    const first = snapshot.buses[0]!;
+    expect(first.plate).not.toBe("");
+    expect(first.driver).not.toBe("");
+    expect(typeof first.lat).toBe("number");
     expect(snapshot.metrics.drivers).toBeGreaterThan(0);
   }, 30000);
 
@@ -41,6 +42,6 @@ describe("fleet api against the live API", () => {
     await signInAsAdmin("admin@wasalni.local", "Wasalni!2026");
     const routes = await loadRoutes();
     expect(routes.length).toBeGreaterThan(0);
-    expect(routes[0].name).not.toBe("");
+    expect(routes[0]!.name).not.toBe("");
   }, 30000);
 });

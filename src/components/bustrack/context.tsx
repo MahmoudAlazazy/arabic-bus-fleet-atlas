@@ -1,10 +1,16 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import {
-  initialBuses,
-  routes as initialRoutes,
-  type BusRecord,
-  type RouteRecord,
-} from "@/lib/bustrack-data";
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { type BusRecord, type RouteRecord } from "@/lib/bustrack-data";
+import { hasToken } from "@/lib/api-client";
+import { loadFleet, loadRoutes, type FleetSnapshot } from "@/lib/fleet-api";
+import { SignIn } from "./sign-in";
 export type ActionKind = "bus" | "driver" | "assign" | "report" | "route" | "stop" | null;
 type Context = {
   buses: BusRecord[];
@@ -19,15 +25,49 @@ type Context = {
   setDriverNames: React.Dispatch<React.SetStateAction<string[]>>;
   routes: RouteRecord[];
   setRoutes: React.Dispatch<React.SetStateAction<RouteRecord[]>>;
+  metrics: FleetSnapshot["metrics"] | null;
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
 };
 const BusTrackContext = createContext<Context | null>(null);
 export function BusTrackProvider({ children }: { children: ReactNode }) {
-  const [buses, setBuses] = useState(initialBuses);
+  // Nothing is seeded from sample data: the fleet, the counters and the routes
+  // come from the API, and the screens render what it returns.
+  const [buses, setBuses] = useState<BusRecord[]>([]);
   const [query, setQuery] = useState("");
   const [action, setAction] = useState<ActionKind>(null);
   const [details, setDetails] = useState<BusRecord | null>(null);
-  const [driverNames, setDriverNames] = useState(initialBuses.map((b) => b.driver));
-  const [routes, setRoutes] = useState<RouteRecord[]>(initialRoutes);
+  const [driverNames, setDriverNames] = useState<string[]>([]);
+  const [routes, setRoutes] = useState<RouteRecord[]>([]);
+  const [metrics, setMetrics] = useState<FleetSnapshot["metrics"] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState(() => hasToken());
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [snapshot, loadedRoutes] = await Promise.all([loadFleet(), loadRoutes()]);
+      setBuses(snapshot.buses);
+      setMetrics(snapshot.metrics);
+      setDriverNames(snapshot.buses.map((bus) => bus.driver));
+      setRoutes(loadedRoutes);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "مش قادر أجيب بيانات الأسطول");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (signedIn) void load();
+  }, [signedIn, load]);
+
+  if (!signedIn) {
+    return <SignIn onSignedIn={() => setSignedIn(true)} />;
+  }
   const value = useMemo<Context>(
     () => ({
       buses,
@@ -42,8 +82,12 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
       setDriverNames,
       routes,
       setRoutes,
+      metrics,
+      loading,
+      error,
+      reload: () => void load(),
     }),
-    [buses, query, action, details, driverNames, routes],
+    [buses, query, action, details, driverNames, routes, metrics, loading, error, load],
   );
   return <BusTrackContext.Provider value={value}>{children}</BusTrackContext.Provider>;
 }
