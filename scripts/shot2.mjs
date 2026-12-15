@@ -1,0 +1,10 @@
+import { chromium } from "playwright-core";
+const [url, out] = process.argv.slice(2);
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox","--disable-dev-shm-usage"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto(url, { waitUntil: "load", timeout: 25000 });
+await page.waitForTimeout(7000);
+await page.screenshot({ path: out, timeout: 15000 });
+const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch(() => "eval-failed");
+console.log("shot", out, "|", text);
+await browser.close();
