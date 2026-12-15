@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+
+// His own bus photograph, bundled with the console, used for every fleet marker.
+const busPhoto = `${import.meta.env.BASE_URL}bus_marker.png`;
 import L from "leaflet";
 import { Plus, Minus, Layers, LocateFixed, Bus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -111,9 +114,9 @@ export default function FleetMap({
           busId: b.id,
           icon: L.divIcon({
             className: `bus-map-marker ${color} ${selected === b.id ? "selected" : ""} ${b.status === "offline" || b.status === "maintenance" ? "inactive" : ""}`,
-            html: `${busIcon}<span class="bus-map-label">${b.id}</span>`,
-            iconSize: [31, 31],
-            iconAnchor: [15, 15],
+            html: `<img class="bus-photo" src="${busPhoto}" alt="" /><span class="bus-map-label">${b.id}</span>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
           }),
         } as L.MarkerOptions & { busId: string })
           .on("click", () => {
@@ -137,9 +140,9 @@ export default function FleetMap({
       marker.setIcon(
         L.divIcon({
           className: `bus-map-marker ${color} ${selected === busId ? "selected" : ""} ${busRecord.status === "offline" || busRecord.status === "maintenance" ? "inactive" : ""}`,
-          html: `${busIcon}<span class="bus-map-label">${busId}</span>`,
-          iconSize: [31, 31],
-          iconAnchor: [15, 15],
+          html: `<img class="bus-photo" src="${busPhoto}" alt="" /><span class="bus-map-label">${busId}</span>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
         }),
       );
     });
