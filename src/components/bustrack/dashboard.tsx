@@ -27,25 +27,27 @@ import {
 import { Button } from "@/components/ui/button";
 import { useBusTrack } from "./context";
 import {
-  initialBuses,
-  routes,
   filterBuses,
-  fleetMetrics,
   statusLabels,
-  alerts,
-  activities,
+  sinceLabel,
   type BusRecord,
   type BusStatusFilter,
   occupancyLabel,
 } from "@/lib/bustrack-data";
+import { markNotificationRead } from "@/lib/fleet-api";
 import { exportReport } from "./dialogs";
 import busPhoto from "@/assets/Bus.jpg";
 import personPhoto from "@/assets/person.jpg";
 const FleetMap = lazy(() => import("./fleet-map"));
 const DashboardCharts = lazy(() => import("./charts"));
 export function MapPanel() {
-  const { buses, setDetails } = useBusTrack();
+  const { buses, setDetails, routes } = useBusTrack();
   const [expanded, setExpanded] = useState(false);
+  const freshest = buses
+    .map((bus) => bus.updatedAt)
+    .filter((value): value is string => Boolean(value))
+    .sort()
+    .at(-1);
   return (
     <section className={`panel map-panel ${expanded ? "map-panel-expanded" : ""}`}>
       <div className="panel-heading">
@@ -82,21 +84,15 @@ export function MapPanel() {
         </Suspense>
       </ClientOnly>
       <div className="map-legend">
-        <span>
-          <i />
-          خط مدينة نصر
-        </span>
-        <span>
-          <i className="blue" />
-          خط المهندسين
-        </span>
-        <span>
-          <i className="green" />
-          خط الهرم
-        </span>
+        {routes.slice(0, 3).map((route) => (
+          <span key={route.id}>
+            <i className={route.color === "orange" ? "" : route.color} />
+            {route.name}
+          </span>
+        ))}
         <span className="updated">
           <Clock size={10} />
-          تحديث منذ ٥ ثوانٍ
+          {freshest ? `آخر إشارة ${sinceLabel(freshest)}` : "لا توجد إشارات بعد"}
         </span>
       </div>
     </section>
@@ -113,6 +109,16 @@ export function FleetTable({
   const [status, setStatus] = useState<BusStatusFilter>("all");
   const [page, setPage] = useState(1);
   const results = useMemo(() => filterBuses(buses, query, status), [buses, query, status]);
+  const counts = useMemo(
+    () => ({
+      all: buses.length,
+      active: buses.filter((bus) => bus.status === "active").length,
+      available: buses.filter((bus) => bus.status === "available").length,
+      maintenance: buses.filter((bus) => bus.status === "maintenance").length,
+      offline: buses.filter((bus) => bus.status === "offline").length,
+    }),
+    [buses],
+  );
   const displayed = full ? results.slice((page - 1) * 6, page * 6) : results.slice(0, 5);
   return (
     <section className="panel table-panel">
@@ -163,11 +169,11 @@ export function FleetTable({
       )}
       <div className="tabs">
         {[
-          ["all", "جميع الحافلات", 48],
-          ["active", "في الخدمة", 36],
-          ["available", "متاحة", 6],
-          ["maintenance", "صيانة", 3],
-          ["offline", "خارج الخدمة", 3],
+          ["all", "جميع الحافلات", counts.all],
+          ["active", "في الخدمة", counts.active],
+          ["available", "متاحة", counts.available],
+          ["maintenance", "صيانة", counts.maintenance],
+          ["offline", "خارج الخدمة", counts.offline],
         ].map(([value, label, count]) => (
           <Button
             variant="ghost"
@@ -202,11 +208,13 @@ export function FleetTable({
                 <td>
                   <div className="bus-cell">
                     <div className="vehicle-symbol">
-                      <img src={busPhoto} alt={`${b.id} حافلة`} />
+                      <img src={busPhoto} alt={`${b.code} حافلة`} />
                     </div>
                     <div>
-                      <strong dir="ltr">{b.id}</strong>
-                      <small>{b.passengers}/{b.seats} · {occupancyLabel(b)}</small>
+                      <strong dir="ltr">{b.code}</strong>
+                      <small>
+                        {b.passengers}/{b.seats} · {occupancyLabel(b)}
+                      </small>
                     </div>
                   </div>
                 </td>
@@ -223,9 +231,9 @@ export function FleetTable({
                 </td>
                 <td>
                   <span className="route-code" dir="ltr">
-                    {b.route}
+                    {b.route || "—"}
                   </span>
-                  {routes.find((r) => r.id === b.route)?.to}
+                  {b.routeName && b.routeName !== b.route ? b.routeName : ""}
                 </td>
                 <td>
                   <span className={`badge ${b.status}`}>
@@ -233,13 +241,13 @@ export function FleetTable({
                     {statusLabels[b.status]}
                   </span>
                 </td>
-                <td className="text-muted-foreground text-[10px]">منذ ٥ ثوانٍ</td>
+                <td className="text-muted-foreground text-[10px]">{sinceLabel(b.updatedAt)}</td>
                 <td>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-6"
-                    aria-label={`تفاصيل ${b.id}`}
+                    aria-label={`تفاصيل ${b.code}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       setDetails(b);
@@ -256,7 +264,7 @@ export function FleetTable({
       </div>
       <div className="table-footer">
         <span>
-          عرض {displayed.length} من {full ? results.length : 48} حافلة
+          عرض {displayed.length} من {full ? results.length : buses.length} حافلة
         </span>
         {full ? (
           <div className="flex items-center gap-2">
@@ -293,41 +301,55 @@ export function FleetTable({
   );
 }
 export function AlertsPanel() {
-  const { buses, setDetails } = useBusTrack();
+  const { notifications, unread, reloadNotifications, setDetails, buses } = useBusTrack();
+  const shown = notifications.slice(0, 3);
+  async function open(id: string, type: string) {
+    try {
+      await markNotificationRead(id);
+      await reloadNotifications();
+    } catch {
+      // A read receipt that fails must not stop the admin from opening the item.
+    }
+    if (type === "driver_application") {
+      const bus = buses.find((item) => item.status === "offline");
+      if (bus) setDetails(bus);
+    }
+  }
   return (
     <section className="panel alerts-panel">
       <div className="panel-heading">
         <h2>تنبيهات تحتاج اهتمامك</h2>
-        <span className="bg-warning-soft text-warning text-[10px] px-2 py-0.5 rounded">٣</span>
+        <span className="bg-warning-soft text-warning text-[10px] px-2 py-0.5 rounded">{unread}</span>
       </div>
       <div className="alert-list">
-        {alerts.map((a) => (
+        {shown.map((a) => (
           <div
             className="alert-item"
-            key={a.title}
-            onClick={() => setDetails(buses.find((b) => b.id === a.bus) ?? null)}
+            key={a.id}
+            onClick={() => void open(a.id, a.type)}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
-              if (e.key === "Enter") setDetails(buses.find((b) => b.id === a.bus) ?? null);
+              if (e.key === "Enter") void open(a.id, a.type);
             }}
           >
-            <div className={`alert-icon ${a.type === "info" ? "info" : ""}`}>
-              {a.type === "info" ? (
+            <div className={`alert-icon ${a.unread ? "" : "info"}`}>
+              {a.unread ? (
+                <TriangleAlert />
+              ) : a.type.includes("application") ? (
                 <FileText />
-              ) : a.title.includes("صيانة") ? (
-                <Wrench />
               ) : (
                 <Clock />
               )}
             </div>
             <div>
               <h3>{a.title}</h3>
-              <p>{a.body}</p>
-              <time>{a.time}</time>
+              <p>{a.body ?? ""}</p>
+              <time>{sinceLabel(a.created_at)}</time>
             </div>
           </div>
         ))}
+        {!shown.length && <div className="empty-state">لا توجد تنبيهات جديدة</div>}
       </div>
       <div className="alert-footer">
         <Button variant="link" asChild className="h-5 text-[10px]">
@@ -375,14 +397,14 @@ export function RoutesPanel({ full = false }: { full?: boolean }) {
               </span>
               <span className="badge">
                 <i />
-                نشط
+                {r.isActive ? "نشط" : "موقوف"}
               </span>
             </div>
             <div
               className={`route-progress ${r.color === "blue" ? "text-info" : r.color === "green" ? "text-success" : ""}`}
             >
               {r.stops.map((s, i) => (
-                <div className="contents" key={s}>
+                <div className="contents" key={`${r.id}-${s}-${i}`}>
                   <i title={s} />
                   {i < r.stops.length - 1 && <b />}
                 </div>
@@ -392,14 +414,14 @@ export function RoutesPanel({ full = false }: { full?: boolean }) {
               <span>
                 {r.stops.length} محطات · {r.buses} حافلات
               </span>
-              <span>{r.duration} دقيقة</span>
+              <span>{r.active} في الخدمة</span>
             </div>
             {(full || selected === r.id) && (
               <div className="mt-4 border-t pt-3">
                 <div className="flex flex-wrap gap-2">
                   {r.stops.map((s, i) => (
                     <span
-                      key={s}
+                      key={`${r.id}-stop-${s}-${i}`}
                       className="flex gap-1 items-center text-[11px] text-muted-foreground"
                     >
                       <MapPin size={12} className="text-primary" />
@@ -415,11 +437,23 @@ export function RoutesPanel({ full = false }: { full?: boolean }) {
             )}
           </div>
         ))}
+        {!routes.length && <div className="empty-state">لا توجد خطوط على السيرفر بعد</div>}
       </div>
     </section>
   );
 }
+const requestStatusLabels: Record<string, string> = {
+  pending: "طلب جديد",
+  accepted: "تم القبول",
+  arrived: "وصل السائق",
+  boarded: "على الحافلة",
+  completed: "رحلة مكتملة",
+  cancelled: "طلب ملغي",
+  expired: "انتهت مدة الطلب",
+};
 export function ActivityPanel() {
+  const { requests } = useBusTrack();
+  const shown = requests.slice(0, 4);
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -432,94 +466,97 @@ export function ActivityPanel() {
         </Button>
       </div>
       <div className="activity-list">
-        {activities.map((a) => (
-          <div className="activity" key={a.title}>
+        {shown.map((a) => (
+          <div className="activity" key={a.id}>
             <div className="activity-symbol">
-              {a.kind === "departure" ? (
-                <Navigation />
-              ) : a.kind === "arrival" ? (
+              {a.status === "completed" ? (
+                <Check />
+              ) : a.status === "cancelled" || a.status === "expired" ? (
                 <MapPin />
-              ) : a.kind === "assignment" ? (
+              ) : a.status === "accepted" ? (
                 <UserRound />
               ) : (
-                <Check />
+                <Navigation />
               )}
             </div>
             <div>
-              <p>{a.title}</p>
-              <time>{a.time}</time>
+              <p>
+                {a.passenger?.full_name ?? "راكب"} · {a.pickup?.label ?? "بدون محطة"} ·{" "}
+                {requestStatusLabels[a.status] ?? a.status}
+              </p>
+              <time>{sinceLabel(a.created_at)}</time>
             </div>
           </div>
         ))}
+        {!shown.length && <div className="empty-state">لا توجد طلبات على السيرفر بعد</div>}
       </div>
     </section>
   );
 }
 export function Dashboard() {
-  const { setAction, buses } = useBusTrack();
-  const extra = buses.length - initialBuses.length;
+  const { setAction, metrics, me } = useBusTrack();
   const kpis = [
     {
       label: "إجمالي الحافلات",
-      value: fleetMetrics.totalBuses + extra,
+      value: metrics?.totalBuses ?? 0,
       icon: Bus,
       module: "fleet",
-      note: "حافلتان جديدتان هذا الشهر",
-      trend: "+4.3%",
+      note: "مسجلة في الأسطول",
+      trend: "",
       featured: true,
     },
     {
       label: "الحافلات النشطة",
-      value: 36,
+      value: metrics?.activeBuses ?? 0,
       icon: Bus,
       module: "tracking",
-      note: "٧٥٪ من إجمالي الأسطول",
-      trend: "+8.2%",
+      note: "رحلات جارية الآن",
+      trend: "",
       featured: true,
     },
     {
       label: "إجمالي السائقين",
-      value: 64,
+      value: metrics?.drivers ?? 0,
       icon: UsersRound,
       module: "drivers",
-      note: "٤ سائقين جدد هذا الشهر",
-      trend: "+6.7%",
+      note: "حسابات سائقين مسجلة",
+      trend: "",
     },
     {
       label: "السائقون المتاحون",
-      value: 42,
+      value: metrics?.availableDrivers ?? 0,
       icon: UserRound,
       module: "drivers",
-      note: "جاهزون للانطلاق",
-      trend: "+5.0%",
+      note: "متصلون الآن",
+      trend: "",
     },
     {
       label: "إجمالي الركاب",
-      value: 12480,
+      value: metrics?.passengers ?? 0,
       icon: UsersRound,
       module: "users",
-      note: "مقارنة بالشهر الماضي",
-      trend: "+12.8%",
+      note: "حسابات ركاب مسجلة",
+      trend: "",
     },
     {
       label: "إجمالي الخطوط",
-      value: 14,
+      value: metrics?.routes ?? 0,
       icon: Route,
       module: "routes",
-      note: "تغطي جميع مناطق الجامعة",
-      trend: "+2",
+      note: "خطوط مسجلة على السيرفر",
+      trend: "",
     },
     {
       label: "الرحلات اليومية",
-      value: 245,
+      value: metrics?.dailyTrips ?? 0,
       icon: Navigation,
       module: "operations",
-      note: "مقارنة بالأمس",
-      trend: "+9.4%",
+      note: "طلبات رحلات النهارده",
+      trend: "",
     },
     {
       label: "حافلات خارج الخدمة",
-      value: 3,
+      value: metrics?.offlineBuses ?? 0,
       icon: Wrench,
       module: "fleet",
       note: "تحت المتابعة الفنية",
@@ -537,14 +574,21 @@ export function Dashboard() {
             <span>نظرة عامة</span>
           </div>
           <h1>
-            صباح الخير، محمود العزازي <span className="text-primary">.</span>
+            صباح الخير، {me?.full_name ?? "مشغّل الأسطول"} <span className="text-primary">.</span>
           </h1>
           <p>كل شيء تحت السيطرة. إليك نظرة على منظومة النقل الجامعي اليوم.</p>
         </div>
         <div className="welcome-actions">
           <div className="date-select">
             <CalendarDays size={14} />
-            <span>الخميس، ٣ ديسمبر ٢٠٢٦</span>
+            <span>
+              {new Intl.DateTimeFormat("ar-EG", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              }).format(new Date())}
+            </span>
             <ChevronDownIcon />
           </div>
           <div className="action-row">
@@ -610,7 +654,9 @@ export function Dashboard() {
                     <span className="text-muted-foreground font-normal mr-1">{k.note}</span>
                   </span>
                 ) : (
-                  <span className="text-warning">{k.note}</span>
+                  <span className={k.warning ? "text-warning" : "text-muted-foreground"}>
+                    {k.note}
+                  </span>
                 )}
               </span>
               {k.featured && (

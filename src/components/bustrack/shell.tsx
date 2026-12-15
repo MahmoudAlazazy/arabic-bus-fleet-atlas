@@ -31,7 +31,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Toaster, toast } from "sonner";
 import { BusTrackProvider, useBusTrack } from "./context";
-import { moduleTitles, alerts } from "@/lib/bustrack-data";
+import { moduleTitles, sinceLabel } from "@/lib/bustrack-data";
+import { markNotificationRead } from "@/lib/fleet-api";
 import personPhoto from "@/assets/person.jpg";
 import sidebarLogo from "@/assets/شعار تتبع الحافلات المدرسية.png";
 
@@ -40,6 +41,7 @@ const ActionDialogs = lazy(() =>
 );
 function Navigation() {
   const path = useLocation().pathname;
+  const { metrics } = useBusTrack();
   const [fleetOpen, setFleetOpen] = useState(true);
   const [networkOpen, setNetworkOpen] = useState(true);
   const [usersOpen, setUsersOpen] = useState(false);
@@ -82,8 +84,8 @@ function Navigation() {
       </div>
       {fleetOpen && (
         <div className="nav-children">
-          {item("buses", "الحافلات", Bus, "48")}
-          {item("drivers", "السائقون", UserRound, "64")}
+          {item("buses", "الحافلات", Bus, String(metrics?.totalBuses ?? 0))}
+          {item("drivers", "السائقون", UserRound, String(metrics?.drivers ?? 0))}
           {item("assignment", "تعيين السائقين للحافلات", UsersRound)}
         </div>
       )}
@@ -133,14 +135,14 @@ function Navigation() {
     </nav>
   );
 }
-function ShellContent({ children, onLogout }: { children: React.ReactNode; onLogout: () => void }) {
-  const { query, setQuery, setAction } = useBusTrack();
+function ShellContent({ children }: { children: React.ReactNode }) {
+  const { query, setQuery, setAction, notifications, unread, reloadNotifications, error, signOut } =
+    useBusTrack();
   const path = useLocation().pathname;
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [popover, setPopover] = useState<"notifications" | "profile" | null>(null);
-  const [unread, setUnread] = useState(true);
   const showBrandCopy = false;
   useEffect(() => {
     setMobile(false);
@@ -224,25 +226,25 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                 size="icon"
                 aria-label="الإشعارات"
                 title="الإشعارات"
-                onClick={() => {
-                  setPopover(popover === "notifications" ? null : "notifications");
-                  setUnread(false);
-                }}
+                onClick={() => setPopover(popover === "notifications" ? null : "notifications")}
               >
                 <Bell className="notification-bell" size={18} />
-                {unread && <span className="notification-badge">٣</span>}
+                {unread > 0 && <span className="notification-badge">{unread}</span>}
               </Button>
               {popover === "notifications" && (
                 <div className="popover-box">
                   <h3>
-                    الإشعارات <span className="text-primary">٣</span>
+                    الإشعارات <span className="text-primary">{unread}</span>
                   </h3>
-                  {alerts.map((a) => (
+                  {notifications.slice(0, 3).map((a) => (
                     <div
-                      key={a.title}
+                      key={a.id}
                       className="alert-item"
                       onClick={() => {
                         setPopover(null);
+                        void markNotificationRead(a.id)
+                          .then(() => reloadNotifications())
+                          .catch(() => undefined);
                         navigate({ to: "/$module", params: { module: "notifications" } });
                       }}
                     >
@@ -251,11 +253,12 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                       </div>
                       <div>
                         <h3>{a.title}</h3>
-                        <p>{a.body}</p>
-                        <time>{a.time}</time>
+                        <p>{a.body ?? ""}</p>
+                        <time>{sinceLabel(a.created_at)}</time>
                       </div>
                     </div>
                   ))}
+                  {!notifications.length && <div className="empty-state">لا توجد إشعارات</div>}
                   <Button
                     variant="link"
                     className="w-full text-xs"
@@ -285,13 +288,7 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                 <ChevronDown size={12} className="profile-chevron mr-2" />
               </Button>
               {popover === "profile" && (
-                <div
-                  className="popover-box !min-w-48"
-                  onClick={(event) => {
-                    const button = (event.target as HTMLElement).closest("button");
-                    if (button?.querySelector(".lucide-log-out")) onLogout();
-                  }}
-                >
+                <div className="popover-box !min-w-48">
                   <Button
                     variant="nav"
                     className="w-full text-xs"
@@ -319,7 +316,7 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
                     className="w-full text-xs"
                     onClick={() => {
                       setPopover(null);
-                      toast.info("أنت تستخدم جلسة العرض التجريبي");
+                      void signOut();
                     }}
                   >
                     <LogOut />
@@ -330,6 +327,14 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
             </div>
           </div>
         </header>
+        {error && (
+          <div className="page-content !pb-0">
+            <div className="panel flex items-center gap-2 p-3 text-xs text-destructive">
+              <TriangleAlert size={14} />
+              {error}
+            </div>
+          </div>
+        )}
         {children}
         <Suspense fallback={null}>
           <ActionDialogs />
@@ -339,16 +344,10 @@ function ShellContent({ children, onLogout }: { children: React.ReactNode; onLog
     </div>
   );
 }
-export function AuthenticatedShell({
-  children,
-  onLogout,
-}: {
-  children: React.ReactNode;
-  onLogout: () => void;
-}) {
+export function AuthenticatedShell({ children }: { children: React.ReactNode }) {
   return (
     <BusTrackProvider>
-      <ShellContent onLogout={onLogout}>{children}</ShellContent>
+      <ShellContent>{children}</ShellContent>
     </BusTrackProvider>
   );
 }

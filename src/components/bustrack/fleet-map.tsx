@@ -1,38 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-
-// His own bus photograph, bundled with the console, used for every fleet marker.
-const busPhoto = `${import.meta.env.BASE_URL}bus_marker.png`;
 import L from "leaflet";
 import { Plus, Minus, Layers, LocateFixed, Bus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type BusRecord, routes, statusLabels } from "@/lib/bustrack-data";
+import { type BusRecord, statusLabels, sinceLabel } from "@/lib/bustrack-data";
+import { useBusTrack } from "./context";
 import busPhoto from "@/assets/Bus.jpg";
-const busIcon = `<img src="${busPhoto}" alt="" aria-hidden="true" />`;
-const paths: Record<string, L.LatLngExpression[]> = {
-  "R-01": [
-    [30.011, 31.209],
-    [30.018, 31.207],
-    [30.023, 31.211],
-    [30.026, 31.213],
-    [30.028, 31.218],
-    [30.034, 31.223],
-  ],
-  "R-02": [
-    [30.011, 31.209],
-    [30.018, 31.207],
-    [30.024, 31.203],
-    [30.031, 31.202],
-    [30.036, 31.2],
-    [30.043, 31.2],
-  ],
-  "R-03": [
-    [30.011, 31.209],
-    [30.014, 31.205],
-    [30.017, 31.192],
-    [30.021, 31.184],
-    [30.022, 31.174],
-  ],
-};
 export default function FleetMap({
   buses,
   onDetails,
@@ -40,16 +12,18 @@ export default function FleetMap({
   buses: BusRecord[];
   onDetails: (bus: BusRecord) => void;
 }) {
+  const { routes } = useBusTrack();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markerLayer = useRef<L.LayerGroup | null>(null);
   const tileLayer = useRef<L.TileLayer | null>(null);
-  const [selected, setSelected] = useState("BUS-024");
+  const [selected, setSelected] = useState<string | null>(null);
   const [route, setRoute] = useState("all");
   const [satellite, setSatellite] = useState(false);
   const bus = buses.find((b) => b.id === selected) ?? buses[0];
   useEffect(() => {
     if (!container.current || map.current) return;
+    const first = buses.find((item) => item.lat !== 0 || item.lng !== 0);
     const instance = L.map(container.current, {
       zoomControl: false,
       attributionControl: false,
@@ -57,7 +31,7 @@ export default function FleetMap({
       zoomAnimation: false,
       fadeAnimation: false,
       markerZoomAnimation: false,
-    }).setView([30.024, 31.207], 13.5);
+    }).setView([first?.lat || 26.559, first?.lng || 31.6948], 13.5);
     map.current = instance;
     tileLayer.current = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -72,6 +46,8 @@ export default function FleetMap({
       map.current = null;
       markerLayer.current = null;
     };
+    // The map is built once; later bus and route changes are drawn below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     const instance = map.current;
@@ -82,9 +58,12 @@ export default function FleetMap({
     routes
       .filter((r) => route === "all" || r.id === route)
       .forEach((r) => {
-        const color = css.getPropertyValue(`--route-${r.color}`).trim();
-        const path = paths[r.id];
-        if (!path) return;
+        const color = css.getPropertyValue(`--route-${r.color}`).trim() || r.hex;
+        // The line follows the stations the API holds for this route.
+        const path = r.points
+          .filter((point) => point.lat !== 0 || point.lng !== 0)
+          .map((point) => [point.lat, point.lng] as [number, number]);
+        if (path.length < 2) return;
         L.polyline(path, {
           color,
           weight: 4,
@@ -100,9 +79,7 @@ export default function FleetMap({
             fillColor: css.getPropertyValue("--card").trim(),
             fillOpacity: 1,
           })
-            .bindTooltip(`${r.stops[Math.min(i, r.stops.length - 1)] ?? r.name}`, {
-              direction: "top",
-            })
+            .bindTooltip(`${r.stops[i] ?? r.name}`, { direction: "top" })
             .addTo(group),
         );
       });
@@ -114,7 +91,7 @@ export default function FleetMap({
           busId: b.id,
           icon: L.divIcon({
             className: `bus-map-marker ${color} ${selected === b.id ? "selected" : ""} ${b.status === "offline" || b.status === "maintenance" ? "inactive" : ""}`,
-            html: `<img class="bus-photo" src="${busPhoto}" alt="" /><span class="bus-map-label">${b.id}</span>`,
+            html: `<img class="bus-photo" src="${busPhoto}" alt="" /><span class="bus-map-label">${b.code}</span>`,
             iconSize: [34, 34],
             iconAnchor: [17, 17],
           }),
@@ -125,7 +102,7 @@ export default function FleetMap({
           })
           .addTo(group);
       });
-  }, [buses, route, selected]);
+  }, [buses, routes, route, selected, onDetails]);
   useEffect(() => {
     const group = markerLayer.current;
     if (!group) return;
@@ -140,13 +117,13 @@ export default function FleetMap({
       marker.setIcon(
         L.divIcon({
           className: `bus-map-marker ${color} ${selected === busId ? "selected" : ""} ${busRecord.status === "offline" || busRecord.status === "maintenance" ? "inactive" : ""}`,
-          html: `<img class="bus-photo" src="${busPhoto}" alt="" /><span class="bus-map-label">${busId}</span>`,
+          html: `<img class="bus-photo" src="${busPhoto}" alt="" /><span class="bus-map-label">${busRecord.code}</span>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         }),
       );
     });
-  }, [buses, selected]);
+  }, [buses, routes, selected]);
   function changeLayer() {
     const next = !satellite;
     setSatellite(next);
@@ -166,7 +143,7 @@ export default function FleetMap({
         onChange={(e) => setRoute(e.target.value)}
         aria-label="تصفية خطوط الخريطة"
       >
-        <option value="all">جميع الخطوط · ١٤ خطًا</option>
+        <option value="all">جميع الخطوط · {routes.length}</option>
         {routes.map((r) => (
           <option key={r.id} value={r.id}>
             {r.name}
@@ -206,7 +183,10 @@ export default function FleetMap({
           size="icon"
           title="مركز الأسطول"
           aria-label="مركز الأسطول"
-          onClick={() => map.current?.flyTo([30.024, 31.207], 13.5)}
+          onClick={() => {
+            const first = buses.find((item) => item.lat !== 0 || item.lng !== 0);
+            map.current?.flyTo([first?.lat || 26.559, first?.lng || 31.6948], 13.5);
+          }}
         >
           <LocateFixed />
         </Button>
@@ -218,7 +198,7 @@ export default function FleetMap({
               <Bus size={19} />
             </div>
             <div>
-              <h3 dir="ltr">{bus.id}</h3>
+              <h3 dir="ltr">{bus.code}</h3>
               <p>{bus.plate}</p>
             </div>
             <span className={`badge ${bus.status} mr-auto`}>
@@ -233,11 +213,11 @@ export default function FleetMap({
             </div>
             <div>
               <span>الخط الحالي</span>
-              {routes.find((r) => r.id === bus.route)?.to}
+              {bus.routeName || "—"}
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <p>آخر تحديث: منذ ٥ ثوانٍ</p>
+            <p>آخر تحديث: {sinceLabel(bus.updatedAt)}</p>
             <Button
               variant="link"
               size="sm"

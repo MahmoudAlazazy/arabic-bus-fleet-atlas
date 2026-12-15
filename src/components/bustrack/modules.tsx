@@ -27,39 +27,48 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { useBusTrack } from "./context";
 import { FleetTable, MapPanel, RoutesPanel, ActivityPanel, AlertsPanel, Footer } from "./dashboard";
 import { TripChart, UtilizationChart, PassengerChart } from "./charts";
-import { moduleTitles, routes, activities } from "@/lib/bustrack-data";
+import { moduleTitles, sinceLabel, timeLabel, dateLabel, statusLabels } from "@/lib/bustrack-data";
+import {
+  loadThreadMessages,
+  sendThreadMessage,
+  setUserSuspended,
+  type ApiThreadMessage,
+} from "@/lib/fleet-api";
 import { exportReport } from "./dialogs";
 import adminPhoto from "@/assets/administrator-portrait.asset.json";
 import personPhoto from "@/assets/person.jpg";
 function Drivers() {
-  const { driverNames, buses, setAction, query } = useBusTrack();
+  const { drivers, buses, setAction, query } = useBusTrack();
   const [driver, setDriver] = useState<string | null>(null);
+  const selected = drivers.find((d) => d.id === driver) ?? null;
   return (
     <>
       <div className="module-grid">
-        {driverNames
-          .filter((d) => d.includes(query))
-          .map((d, i) => (
-            <section key={d} className="panel driver-card">
-              <img className="avatar" src={personPhoto} alt={`صورة السائق ${d}`} />
-              <h3>{d}</h3>
-              <p dir="ltr">DRV-{String(i + 1).padStart(3, "0")}</p>
-              <span className={`badge ${i > 2 ? "available" : ""}`}>
+        {drivers
+          .filter((d) => d.name.includes(query) || d.phone.includes(query))
+          .map((d) => (
+            <section key={d.id} className="panel driver-card">
+              <img className="avatar" src={personPhoto} alt={`صورة السائق ${d.name}`} />
+              <h3>{d.name}</h3>
+              <p dir="ltr">{d.phone || d.email || "—"}</p>
+              <span className={`badge ${d.online ? "available" : ""}`}>
                 <i />
-                {i > 2 ? "متاح" : "على الطريق"}
+                {d.online ? "متاح" : "غير متصل"}
               </span>
               <div className="detail-grid text-right">
                 <div>
                   <span>الحافلة المعينة</span>
-                  <strong dir="ltr">{buses.find((b) => b.driver === d)?.id ?? "غير معين"}</strong>
+                  <strong dir="ltr">
+                    {d.vehicle || buses.find((b) => b.driverId === d.id)?.code || "غير معين"}
+                  </strong>
                 </div>
                 <div>
                   <span>التقييم</span>
-                  <strong>4.9 / 5</strong>
+                  <strong>{d.rating ? `${d.rating} / 5` : "—"}</strong>
                 </div>
               </div>
               <div className="flex justify-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setDriver(d)}>
+                <Button variant="outline" size="sm" onClick={() => setDriver(d.id)}>
                   <UserRound />
                   عرض الملف
                 </Button>
@@ -69,42 +78,57 @@ function Drivers() {
               </div>
             </section>
           ))}
+        {!drivers.length && <div className="empty-state">لا يوجد سائقون مسجلون على السيرفر</div>}
       </div>
       <Dialog
-        open={!!driver}
+        open={!!selected}
         onOpenChange={(open) => {
           if (!open) setDriver(null);
         }}
       >
         <DialogContent dir="rtl">
-          <DialogTitle className="text-right mt-2">ملف السائق · {driver}</DialogTitle>
+          <DialogTitle className="text-right mt-2">ملف السائق · {selected?.name}</DialogTitle>
           <DialogDescription className="text-right">بيانات السائق ومتابعة أدائه</DialogDescription>
-          <div className="detail-grid">
-            <div>
-              <span>الاسم الكامل</span>
-              <strong>{driver}</strong>
+          {selected && (
+            <div className="detail-grid">
+              <div>
+                <span>الاسم الكامل</span>
+                <strong>{selected.name}</strong>
+              </div>
+              <div>
+                <span>الهاتف</span>
+                <strong dir="ltr">{selected.phone || "—"}</strong>
+              </div>
+              <div>
+                <span>البريد الإلكتروني</span>
+                <strong dir="ltr">{selected.email || "—"}</strong>
+              </div>
+              <div>
+                <span>الرحلات المكتملة</span>
+                <strong>{selected.trips}</strong>
+              </div>
+              <div>
+                <span>الحافلة المعينة</span>
+                <strong>
+                  {selected.vehicle ||
+                    buses.find((b) => b.driverId === selected.id)?.code ||
+                    "غير معين"}
+                </strong>
+              </div>
+              <div>
+                <span>حالة طلب الانضمام</span>
+                <strong>
+                  {selected.applicationStatus === "approved"
+                    ? "مقبول"
+                    : selected.applicationStatus === "pending"
+                      ? "قيد المراجعة"
+                      : selected.applicationStatus === "rejected"
+                        ? "مرفوض"
+                        : "لم يتقدم بطلب"}
+                </strong>
+              </div>
             </div>
-            <div>
-              <span>الهاتف</span>
-              <strong dir="ltr">010 1234 5678</strong>
-            </div>
-            <div>
-              <span>رخصة القيادة</span>
-              <strong>سارية حتى ديسمبر ٢٠٢٧</strong>
-            </div>
-            <div>
-              <span>الرحلات المكتملة</span>
-              <strong>١٢٤ رحلة</strong>
-            </div>
-            <div>
-              <span>الحافلة المعينة</span>
-              <strong>{buses.find((b) => b.driver === driver)?.id ?? "غير معين"}</strong>
-            </div>
-            <div>
-              <span>معدل الالتزام</span>
-              <strong>٩٨٪</strong>
-            </div>
-          </div>
+          )}
           <Button
             onClick={() => {
               setDriver(null);
@@ -156,7 +180,7 @@ function Stops() {
               .filter((r) => route === "all" || r.id === route)
               .flatMap((r) =>
                 r.stops.map((s, i) => (
-                  <tr key={`${r.id}-${s}`}>
+                  <tr key={`${r.id}-${s}-${i}`}>
                     <td>
                       <span className="flex items-center gap-2">
                         <MapPin size={15} className="text-primary" />
@@ -173,9 +197,9 @@ function Stops() {
                           : "محطة ثابتة"}
                     </td>
                     <td>
-                      <span className="badge">
+                      <span className={`badge ${r.isActive ? "" : "offline"}`}>
                         <i />
-                        نشطة
+                        {r.isActive ? "نشطة" : "موقوفة"}
                       </span>
                     </td>
                   </tr>
@@ -183,6 +207,7 @@ function Stops() {
               )}
           </tbody>
         </table>
+        {!routes.length && <div className="empty-state">لا توجد محطات على السيرفر بعد</div>}
       </div>
     </section>
   );
@@ -193,26 +218,46 @@ function Users({ module }: { module: string }) {
   );
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState<string | null>(null);
+  const { passengers, drivers, reload } = useBusTrack();
   const records = [
-    { name: "محمود العزازي", id: "STU-1001", type: "student", label: "طالب", route: "مدينة نصر" },
-    { name: "محمد عبد الله", id: "STU-1002", type: "student", label: "طالب", route: "الهرم" },
-    { name: "نور مصطفى", id: "STU-1003", type: "student", label: "طالب", route: "المهندسين" },
-    {
-      name: "د. منى إبراهيم",
-      id: "FAC-201",
+    ...passengers.map((p) => ({
+      id: p.id,
+      name: p.full_name ?? "بدون اسم",
+      phone: p.phone ?? "",
+      email: p.email ?? "",
+      type: "student",
+      label: "راكب",
+      route: "—",
+      status: p.status ?? "active",
+      rides: p.completed_rides ?? 0,
+      createdAt: p.created_at ?? null,
+    })),
+    ...drivers.map((d) => ({
+      id: d.id,
+      name: d.name,
+      phone: d.phone,
+      email: d.email,
       type: "staff",
-      label: "هيئة التدريس",
-      route: "مدينة نصر",
-    },
-    {
-      name: "د. خالد حسن",
-      id: "FAC-202",
-      type: "staff",
-      label: "هيئة التدريس",
-      route: "المهندسين",
-    },
-    { name: "علي محمود", id: "EMP-301", type: "staff", label: "موظف", route: "الهرم" },
+      label: "سائق",
+      route: d.vehicle || "—",
+      status: d.accountStatus,
+      rides: d.trips,
+      createdAt: null,
+    })),
   ];
+  const selected = records.find((r) => r.id === person) ?? null;
+  async function toggleSuspend() {
+    if (!selected) return;
+    const suspended = selected.status !== "suspended";
+    try {
+      await setUserSuspended(selected.id, suspended);
+      toast.success(suspended ? "تم إيقاف الحساب" : "تم تنشيط الحساب");
+      setPerson(null);
+      reload();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أعدّل حالة الحساب");
+    }
+  }
   return (
     <>
       <section className="panel">
@@ -247,9 +292,9 @@ function Users({ module }: { module: string }) {
             <thead>
               <tr>
                 <th>الاسم</th>
-                <th>الرقم الجامعي</th>
+                <th>الهاتف</th>
                 <th>الفئة</th>
-                <th>خط النقل</th>
+                <th>الحافلة / الخط</th>
                 <th>الاشتراك</th>
               </tr>
             </thead>
@@ -258,10 +303,12 @@ function Users({ module }: { module: string }) {
                 .filter(
                   (r) =>
                     (filter === "all" || r.type === filter) &&
-                    [r.name, r.id].some((v) => v.toLowerCase().includes(search.toLowerCase())),
+                    [r.name, r.phone, r.email].some((v) =>
+                      v.toLowerCase().includes(search.toLowerCase()),
+                    ),
                 )
                 .map((r) => (
-                  <tr key={r.id} onClick={() => setPerson(r.name)}>
+                  <tr key={r.id} onClick={() => setPerson(r.id)}>
                     <td>
                       <div className="bus-cell">
                         <img className="avatar" src={personPhoto} alt={`صورة المستخدم ${r.name}`} />
@@ -269,65 +316,98 @@ function Users({ module }: { module: string }) {
                       </div>
                     </td>
                     <td dir="ltr" className="text-right">
-                      {r.id}
+                      {r.phone || "—"}
                     </td>
                     <td>{r.label}</td>
                     <td>{r.route}</td>
                     <td>
-                      <span className="badge">
+                      <span className={`badge ${r.status === "suspended" ? "offline" : ""}`}>
                         <i />
-                        فعال
+                        {r.status === "suspended" ? "موقوف" : "فعال"}
                       </span>
                     </td>
                   </tr>
                 ))}
             </tbody>
           </table>
+          {!records.length && <div className="empty-state">لا يوجد مستخدمون على السيرفر بعد</div>}
         </div>
       </section>
       <Dialog
-        open={!!person}
+        open={!!selected}
         onOpenChange={(open) => {
           if (!open) setPerson(null);
         }}
       >
         <DialogContent dir="rtl">
-          <DialogTitle className="text-right mt-2">{person}</DialogTitle>
+          <DialogTitle className="text-right mt-2">{selected?.name}</DialogTitle>
           <DialogDescription className="text-right">
-            الاشتراك الجامعي وبيانات النقل
+            بيانات الحساب والنقل على السيرفر
           </DialogDescription>
-          <div className="detail-grid">
-            <div>
-              <span>الحالة</span>
-              <strong>اشتراك فعال</strong>
+          {selected && (
+            <div className="detail-grid">
+              <div>
+                <span>الحالة</span>
+                <strong>{selected.status === "suspended" ? "حساب موقوف" : "حساب فعال"}</strong>
+              </div>
+              <div>
+                <span>الفئة</span>
+                <strong>{selected.label}</strong>
+              </div>
+              <div>
+                <span>الهاتف</span>
+                <strong dir="ltr">{selected.phone || "—"}</strong>
+              </div>
+              <div>
+                <span>البريد الإلكتروني</span>
+                <strong dir="ltr">{selected.email || "—"}</strong>
+              </div>
+              <div>
+                <span>{selected.type === "staff" ? "الرحلات" : "الرحلات المكتملة"}</span>
+                <strong>{selected.rides}</strong>
+              </div>
+              <div>
+                <span>تاريخ التسجيل</span>
+                <strong>{dateLabel(selected.createdAt)}</strong>
+              </div>
             </div>
-            <div>
-              <span>خط النقل الثابت</span>
-              <strong>{records.find((r) => r.name === person)?.route}</strong>
-            </div>
-            <div>
-              <span>الرقم الجامعي</span>
-              <strong>{records.find((r) => r.name === person)?.id}</strong>
-            </div>
-            <div>
-              <span>الصلاحية</span>
-              <strong>العام الجامعي ٢٠٢٦ / ٢٠٢٧</strong>
-            </div>
-          </div>
+          )}
+          <Button variant="outline" onClick={() => void toggleSuspend()}>
+            {selected?.status === "suspended" ? "تنشيط الحساب" : "إيقاف الحساب"}
+          </Button>
         </DialogContent>
       </Dialog>
     </>
   );
 }
+const tripStatusLabels: Record<string, string> = {
+  active: "قيد التنفيذ",
+  scheduled: "مجدولة",
+  completed: "مكتملة",
+  cancelled: "ملغاة",
+};
 function Operations() {
   const [day, setDay] = useState("today");
+  const { trips } = useBusTrack();
+  const dayStart = new Date();
+  if (day === "tomorrow") dayStart.setDate(dayStart.getDate() + 1);
+  const dayKey = dayStart.toISOString().slice(0, 10);
+  const shown = trips.filter((trip) => {
+    const stamp = trip.started_at ?? trip.scheduled_for ?? trip.created_at ?? "";
+    if (!stamp) return false;
+    const local = new Date(stamp);
+    const key = new Date(local.getTime() - local.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+    return key === dayKey;
+  });
   return (
     <>
       <section className="panel mb-5">
         <div className="panel-heading">
           <div>
             <h2>جدول الرحلات الثابتة</h2>
-            <p>{day === "today" ? "الخميس، ٣ ديسمبر ٢٠٢٦" : "الجمعة، ٤ ديسمبر ٢٠٢٦"}</p>
+            <p>{dateLabel(dayStart.toISOString())}</p>
           </div>
           <select
             id="operations-day"
@@ -353,29 +433,32 @@ function Operations() {
               </tr>
             </thead>
             <tbody>
-              {routes.map((r, i) => (
-                <tr key={r.id}>
+              {shown.map((trip) => (
+                <tr key={trip.id}>
                   <td dir="ltr" className="text-right">
-                    TRP-{day === "today" ? "245" : "246"}-{i + 1}
+                    {trip.id.slice(0, 8).toUpperCase()}
                   </td>
                   <td dir="ltr" className="text-right">
-                    {["BUS-024", "BUS-012", "BUS-008"][i]}
+                    {trip.vehicle?.plate_number ?? "—"}
                   </td>
-                  <td>{r.name}</td>
-                  <td>{day === "today" ? "٠٨:٠٠" : "٠٧:٣٠"} صباحًا</td>
+                  <td>{trip.route?.name ?? "—"}</td>
+                  <td>{timeLabel(trip.started_at ?? trip.scheduled_for)}</td>
+                  <td>{timeLabel(trip.ended_at ?? trip.scheduled_for)}</td>
                   <td>
-                    {r.duration === 45 ? "٠٨:٤٥" : r.duration === 35 ? "٠٨:٣٥" : "٠٨:٤٠"} صباحًا
-                  </td>
-                  <td>
-                    <span className={`badge ${day === "tomorrow" ? "available" : ""}`}>
+                    <span className={`badge ${trip.status === "active" ? "" : "available"}`}>
                       <i />
-                      {day === "today" ? "قيد التنفيذ" : "مجدولة"}
+                      {tripStatusLabels[trip.status] ?? trip.status}
                     </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {!shown.length && (
+            <div className="empty-state">
+              لا توجد رحلات على السيرفر في {day === "today" ? "هذا اليوم" : "الغد"}
+            </div>
+          )}
         </div>
       </section>
       <ActivityPanel />
@@ -384,6 +467,23 @@ function Operations() {
 }
 function Settings() {
   const [saved, setSaved] = useState(false);
+  const [language, setLanguage] = useState("ar");
+  const [busy, setBusy] = useState(false);
+  const { me } = useBusTrack();
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const { updateMe } = await import("@/lib/fleet-api");
+      await updateMe({ locale: language });
+      setSaved(true);
+      toast.success("تم حفظ لغة الحساب على السيرفر");
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أحفظ الإعدادات");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -393,23 +493,30 @@ function Settings() {
         </div>
         <ShieldCheck size={20} className="text-primary" />
       </div>
-      <form
-        className="p-5 grid gap-6 max-w-2xl"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSaved(true);
-          toast.success("تم حفظ إعدادات جلسة العرض");
-        }}
-      >
+      <form className="p-5 grid gap-6 max-w-2xl" onSubmit={save}>
         <div className="grid grid-cols-2 gap-4">
           <label className="field">
             اسم المؤسسة
-            <input id="institution-name" name="institutionName" defaultValue="جامعة القاهرة" onChange={() => setSaved(false)} />
+            <input
+              id="institution-name"
+              name="institutionName"
+              defaultValue="جامعة سوهاج"
+              onChange={() => setSaved(false)}
+            />
           </label>
           <label className="field">
             اللغة
-            <select id="interface-language" name="language" defaultValue="ar">
+            <select
+              id="interface-language"
+              name="language"
+              value={language}
+              onChange={(e) => {
+                setLanguage(e.target.value);
+                setSaved(false);
+              }}
+            >
               <option value="ar">العربية</option>
+              <option value="en">English</option>
             </select>
           </label>
         </div>
@@ -432,73 +539,89 @@ function Settings() {
               />
             </label>
           ))}
+          <p className="text-[11px] text-muted-foreground mt-2">
+            الـAPI فيها لغة الحساب بس. اسم المؤسسة وتفضيلات التنبيهات مش متخزنة على السيرفر لسه،
+            فالتغييرات دي مش هتفضل بعد ما تقفل الصفحة.
+          </p>
         </div>
         <div>
           <h3 className="font-medium mb-3">صلاحيات حسابك</h3>
           <div className="flex gap-3 flex-wrap">
             <span className="badge">
               <ShieldCheck size={12} />
-              المدير العام
+              {me?.role === "admin" ? "مدير الأسطول" : (me?.role ?? "مدير")}
             </span>
             <span className="badge available">إدارة الأسطول</span>
             <span className="badge available">التقارير</span>
             <span className="badge available">إدارة المستخدمين</span>
           </div>
         </div>
-        <Button type="submit" className="justify-self-start">
+        <Button type="submit" className="justify-self-start" disabled={busy}>
           <Check />
-          {saved ? "تم حفظ التغييرات" : "حفظ التغييرات"}
+          {saved ? "تم حفظ التغييرات" : busy ? "بيحفظ..." : "حفظ التغييرات"}
         </Button>
       </form>
     </section>
   );
 }
 function Support() {
-  const [activeTicket, setActiveTicket] = useState("BT-1040");
+  const { threads, reloadThreads } = useBusTrack();
+  const [activeTicket, setActiveTicket] = useState<string | null>(threads[0]?.id ?? null);
   const [reply, setReply] = useState("");
-  const [sentReply, setSentReply] = useState("");
-  const [replied, setReplied] = useState(false);
   const [search, setSearch] = useState("");
-  const tickets = [
-    {
-      id: "BT-1040",
-      name: "محمود العزازي",
-      role: "مشرف النقل · كلية الهندسة",
-      subject: "تحديث بيانات الحافلة BUS-019",
-      message: "نحتاج إلى تحديث بيانات الحافلة بعد تغيير السائق والموقف التابع لها.",
-      time: "١٠:٤٨ ص",
-      status: "مفتوح",
-      initials: "م ع",
-      color: "bg-blue-100 text-blue-700",
-    },
-    {
-      id: "BT-1038",
-      name: "سارة محمد",
-      role: "مسؤولة تشغيل · المدينة الجامعية",
-      subject: "الاستفسار عن تقرير الرحلات",
-      message: "هل يمكن إضافة تقرير الرحلات اليومية بصيغة Excel؟",
-      time: "٩:٢٢ ص",
-      status: "قيد المراجعة",
-      initials: "س م",
-      color: "bg-rose-100 text-rose-700",
-    },
-    {
-      id: "BT-1031",
-      name: "محمود حسن",
-      role: "مشرف الأسطول · فرع الجيزة",
-      subject: "تحديث بيانات السائق",
-      message: "تم تعديل بيانات السائق ولكنها لا تظهر في شاشة التعيين.",
-      time: "أمس",
-      status: "مغلق",
-      initials: "م ح",
-      color: "bg-amber-100 text-amber-700",
-    },
-  ];
-  const visibleTickets = tickets.filter((ticket) =>
-    `${ticket.name} ${ticket.subject}`.includes(search),
+  const [messages, setMessages] = useState<ApiThreadMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const ticket = threads.find((item) => item.id === activeTicket) ?? threads[0] ?? null;
+  const nameOf = (thread: typeof ticket) =>
+    thread?.other_user?.full_name ??
+    thread?.participants?.find((p) => p.role !== "admin")?.full_name ??
+    "محادثة";
+  const visibleTickets = threads.filter((item) =>
+    `${nameOf(item)} ${item.last_message?.body ?? ""}`.includes(search),
   );
-  const ticket = tickets.find((item) => item.id === activeTicket) ?? tickets[0];
-  if (!ticket) return null;
+  async function openThread(id: string) {
+    setActiveTicket(id);
+    try {
+      setMessages(await loadThreadMessages(id));
+    } catch (failure) {
+      setMessages([]);
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أجيب المحادثة");
+    }
+  }
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ticket || !reply.trim()) return;
+    setBusy(true);
+    try {
+      await sendThreadMessage(ticket.id, reply.trim());
+      setReply("");
+      setMessages(await loadThreadMessages(ticket.id));
+      await reloadThreads();
+      toast.success("تم إرسال الرد على السيرفر");
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أبعت الرد");
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!threads.length) {
+    return (
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>صندوق الدعم الفني</h2>
+            <p className="text-xs text-muted-foreground mt-1">
+              إدارة طلبات الدعم والرد على المستخدمين
+            </p>
+          </div>
+        </div>
+        <div className="empty-state">
+          مفيش محادثات على السيرفر. الـAPI بتفتح المحادثة من ناحية الراكب أو السائق، والأدمن بيرد
+          عليها من هنا.
+        </div>
+      </section>
+    );
+  }
   return (
     <div
       className="grid lg:grid-cols-[340px_1fr] gap-0 panel overflow-hidden min-h-[620px]"
@@ -530,34 +653,24 @@ function Support() {
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                setActiveTicket(item.id);
-                setReplied(false);
-              }}
-              className={`text-right border rounded-xl p-4 transition-colors ${activeTicket === item.id ? "border-primary bg-primary/5" : "hover:bg-muted/40"}`}
+              onClick={() => void openThread(item.id)}
+              className={`text-right border rounded-xl p-4 transition-colors ${ticket?.id === item.id ? "border-primary bg-primary/5" : "hover:bg-muted/40"}`}
             >
               <div className="flex items-start gap-3">
                 <div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold shrink-0">
-                  {item.initials}
+                  {nameOf(item).slice(0, 2)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-3">
-                    <strong className="text-sm truncate">{item.subject}</strong>
-                    <span
-                      className={`badge shrink-0 ${item.status === "مفتوح" ? "available" : ""}`}
-                    >
-                      {item.status}
+                    <strong className="text-sm truncate">{nameOf(item)}</strong>
+                    <span className="badge shrink-0">
+                      {(item.unread_count ?? 0) > 0 ? "جديد" : "مقروء"}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {item.name} · {item.role}
-                  </p>
-                  <p className="text-xs mt-3 line-clamp-1">{item.message}</p>
+                  <p className="text-xs mt-3 line-clamp-1">{item.last_message?.body ?? ""}</p>
                   <div className="flex justify-between text-[11px] text-muted-foreground mt-3">
-                    <span>
-                      {item.id} · {item.time}
-                    </span>
-                    <span>{item.status}</span>
+                    <span>{item.id.slice(0, 8).toUpperCase()}</span>
+                    <span>{sinceLabel(item.last_message?.created_at ?? item.updated_at)}</span>
                   </div>
                 </div>
               </div>
@@ -569,49 +682,44 @@ function Support() {
         <div className="panel-heading">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-              {ticket.initials}
+              {nameOf(ticket).slice(0, 2)}
             </div>
             <div>
-              <h2>{ticket.name}</h2>
-              <p className="text-xs text-muted-foreground mt-1">{ticket.role} · متصل الآن</p>
+              <h2>{nameOf(ticket)}</h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                {ticket?.other_user?.role === "driver" ? "سائق" : "راكب"}
+              </p>
             </div>
           </div>
-          <span className="badge available">{ticket.status}</span>
         </div>
         <div className="p-5 flex flex-1 flex-col justify-between gap-4 min-h-0">
-          <div className="flex gap-3">
-            <div className="size-9 rounded-full bg-muted flex items-center justify-center text-xs font-semibold shrink-0">
-              {ticket.initials}
-            </div>
-            <div className="rounded-2xl rounded-tr-sm bg-muted/60 p-4 max-w-2xl">
-              <div className="flex justify-between gap-6 text-xs font-semibold">
-                <span>{ticket.name}</span>
-                <span className="text-muted-foreground font-normal">اليوم، ١٠:٤٨ ص</span>
+          <div className="grid gap-3">
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={`flex gap-3 ${message.sender?.role === "admin" ? "flex-row-reverse" : ""}`}
+              >
+                <div
+                  className={`size-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${message.sender?.role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+                >
+                  {(message.sender?.full_name ?? "؟").slice(0, 2)}
+                </div>
+                <div
+                  className={`rounded-2xl p-4 max-w-2xl ${message.sender?.role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted/60"}`}
+                >
+                  <div className="flex justify-between gap-6 text-xs font-semibold">
+                    <span>{message.sender?.full_name ?? ""}</span>
+                    <span className="font-normal opacity-70">{timeLabel(message.created_at)}</span>
+                  </div>
+                  <p className="text-sm mt-2 leading-6">{message.body}</p>
+                </div>
               </div>
-              <p className="text-sm mt-2 leading-6">{ticket.message}</p>
-            </div>
+            ))}
+            {!messages.length && (
+              <div className="empty-state">مفيش رسائل في المحادثة دي لسه</div>
+            )}
           </div>
-          {replied && (
-            <div className="flex gap-3 flex-row-reverse">
-              <div className="size-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold shrink-0">
-                أ م
-              </div>
-              <div className="rounded-2xl rounded-tl-sm bg-primary text-primary-foreground p-4 max-w-2xl">
-                <p className="text-sm leading-6">{sentReply}</p>
-              </div>
-            </div>
-          )}
-          <form
-            className="border-t pt-5 mt-6"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!reply.trim()) return;
-              setSentReply(reply.trim());
-              setReplied(true);
-              setReply("");
-              toast.success("تم إرسال الرد وتحديث المحادثة");
-            }}
-          >
+          <form className="border-t pt-5 mt-6" onSubmit={send}>
             <div className="rounded-2xl border border-primary/15 bg-background shadow-[0_8px_30px_rgba(15,23,42,0.08)] overflow-hidden focus-within:border-primary/40 focus-within:shadow-[0_8px_30px_rgba(37,99,235,0.12)] transition-all">
               <div className="flex items-center gap-2 px-4 pt-2">
                 <span className="size-2 rounded-full bg-emerald-500" />
@@ -634,6 +742,7 @@ function Support() {
                   size="icon"
                   className="rounded-full text-muted-foreground hover:bg-background"
                   aria-label="إرفاق ملف"
+                  onClick={() => toast.info("رفع الملفات للدعم لسه مش مربوط بالـAPI")}
                 >
                   <Paperclip size={17} />
                 </Button>
@@ -644,7 +753,7 @@ function Support() {
                     variant="outline"
                     size="sm"
                     className="rounded-full px-4"
-                    onClick={() => toast.success("تم إغلاق الطلب")}
+                    onClick={() => toast.info("الـAPI مفيهاش إغلاق محادثة من ناحية الأدمن")}
                   >
                     إغلاق الطلب
                   </Button>
@@ -652,6 +761,7 @@ function Support() {
                     type="submit"
                     size="sm"
                     className="rounded-full px-5 shadow-md shadow-primary/20"
+                    disabled={busy}
                   >
                     <Send size={15} /> إرسال الرد
                   </Button>
@@ -668,6 +778,7 @@ function Support() {
   );
 }
 function Profile() {
+  const { me } = useBusTrack();
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -676,23 +787,23 @@ function Profile() {
       <div className="p-6 flex items-start gap-6">
         <img
           src={adminPhoto.url}
-          alt="محمود العزازي"
+          alt={me?.full_name ?? "مدير الأسطول"}
           className="size-24 rounded-full object-cover"
         />
         <div>
-          <h2 className="text-xl font-semibold">محمود العزازي</h2>
+          <h2 className="text-xl font-semibold">{me?.full_name ?? "—"}</h2>
           <span className="badge mt-3">
             <ShieldCheck size={13} />
-            المدير العام
+            {me?.role === "admin" ? "مدير الأسطول" : (me?.role ?? "مدير")}
           </span>
           <div className="detail-grid">
             <div>
               <span>البريد الإلكتروني</span>
-              <strong dir="ltr">admin@bustrack.edu</strong>
+              <strong dir="ltr">{me?.email ?? "—"}</strong>
             </div>
             <div>
-              <span>المؤسسة</span>
-              <strong>جامعة سوهاج</strong>
+              <span>الهاتف</span>
+              <strong dir="ltr">{me?.phone ?? "—"}</strong>
             </div>
           </div>
           <Button variant="outline" asChild>

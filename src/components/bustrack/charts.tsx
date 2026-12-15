@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AreaChart,
   Area,
@@ -14,18 +14,34 @@ import {
   Bar,
 } from "recharts";
 import { TrendingUp, ChevronDown } from "lucide-react";
-import { weeklyData } from "@/lib/bustrack-data";
+import { useBusTrack } from "./context";
 const colors = ["var(--success)", "var(--info)", "var(--warning)", "var(--border)"];
+const weekday = new Intl.DateTimeFormat("ar-EG", { weekday: "short" });
+/** The last seven days from the API's daily report, and the seven before them. */
+function weeksFrom(days: { day: string; trips: number; riders: number; requests: number }[]) {
+  const sorted = days.slice().sort((a, b) => a.day.localeCompare(b.day));
+  const recent = sorted.slice(-7);
+  const before = sorted.slice(-14, -7);
+  const sum = (list: { trips: number }[]) => list.reduce((total, item) => total + item.trips, 0);
+  const recentTotal = sum(recent);
+  const beforeTotal = sum(before);
+  return {
+    data: recent.map((day, index) => ({
+      day: weekday.format(new Date(`${day.day}T00:00:00`)),
+      trips: day.trips,
+      previous: before[index]?.trips ?? 0,
+    })),
+    recentTotal,
+    beforeTotal,
+    change:
+      beforeTotal > 0 ? Math.round(((recentTotal - beforeTotal) / beforeTotal) * 1000) / 10 : null,
+  };
+}
 export function TripChart() {
   const [period, setPeriod] = useState("week");
-  const data =
-    period === "week"
-      ? weeklyData
-      : weeklyData.map((d) => ({
-          ...d,
-          trips: Math.round(d.trips * 3.8),
-          previous: Math.round(d.previous * 3.8),
-        }));
+  const { report } = useBusTrack();
+  const weeks = useMemo(() => weeksFrom(report), [report]);
+  const data = weeks.data;
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -48,11 +64,13 @@ export function TripChart() {
         </div>
       </div>
       <div className="chart-summary">
-        <strong dir="ltr">{period === "week" ? "1,435" : "5,453"}</strong>
-        <span>رحلة مكتملة</span>
-        <span className="!text-success flex items-center gap-1 mr-2">
-          <TrendingUp size={12} /> ١٢.٨٪
-        </span>
+        <strong dir="ltr">{weeks.recentTotal.toLocaleString("en-US")}</strong>
+        <span>رحلة في آخر ٧ أيام</span>
+        {weeks.change !== null && (
+          <span className="!text-success flex items-center gap-1 mr-2">
+            <TrendingUp size={12} /> {weeks.change}%
+          </span>
+        )}
       </div>
       <div className="chart-box">
         <ResponsiveContainer width="100%" height="100%">
@@ -120,12 +138,15 @@ export function TripChart() {
   );
 }
 export function UtilizationChart() {
+  const { buses } = useBusTrack();
   const data = [
-    { name: "في الخدمة", value: 36 },
-    { name: "متاحة", value: 6 },
-    { name: "صيانة", value: 3 },
-    { name: "خارج الخدمة", value: 3 },
+    { name: "في الخدمة", value: buses.filter((bus) => bus.status === "active").length },
+    { name: "متاحة", value: buses.filter((bus) => bus.status === "available").length },
+    { name: "صيانة", value: buses.filter((bus) => bus.status === "maintenance").length },
+    { name: "خارج الخدمة", value: buses.filter((bus) => bus.status === "offline").length },
   ];
+  const total = buses.length;
+  const ratio = total ? Math.round((data[0]!.value / total) * 100) : 0;
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -133,7 +154,7 @@ export function UtilizationChart() {
           <h2>كفاءة تشغيل الأسطول</h2>
           <p>توزيع الحافلات حسب الحالة التشغيلية</p>
         </div>
-        <span className="badge">أداء جيد</span>
+        <span className="badge">{ratio >= 50 ? "أداء جيد" : "يحتاج متابعة"}</span>
       </div>
       <div className="utilization-wrap">
         <ResponsiveContainer width="100%" height="100%">
@@ -166,7 +187,8 @@ export function UtilizationChart() {
         </ResponsiveContainer>
         <div className="utilization-value">
           <strong>
-            75<span className="!inline !text-base">%</span>
+            {ratio}
+            <span className="!inline !text-base">%</span>
           </strong>
           <span>معدل التشغيل</span>
         </div>
@@ -193,24 +215,27 @@ export default function DashboardCharts() {
   );
 }
 export function PassengerChart() {
+  const { trips } = useBusTrack();
+  const byRoute = new Map<string, { name: string; trips: number; completed: number }>();
+  for (const trip of trips) {
+    const name = trip.route?.name ?? "بدون خط";
+    const entry = byRoute.get(name) ?? { name, trips: 0, completed: 0 };
+    entry.trips += 1;
+    if (trip.status === "completed") entry.completed += 1;
+    byRoute.set(name, entry);
+  }
+  const data = [...byRoute.values()].slice(0, 6);
   return (
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <h2>توزيع الركاب حسب الخط</h2>
-          <p>الطلاب وأعضاء هيئة التدريس والموظفون</p>
+          <h2>الرحلات على كل خط</h2>
+          <p>عدد الرحلات المفتوحة والمكتملة لكل خط</p>
         </div>
       </div>
       <div className="h-64 p-4" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={[
-              { name: "مدينة نصر", students: 2450, staff: 650 },
-              { name: "المهندسين", students: 1950, staff: 480 },
-              { name: "الهرم", students: 1800, staff: 390 },
-              { name: "فيصل", students: 1430, staff: 330 },
-            ]}
-          >
+          <BarChart data={data}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey="name"
@@ -231,10 +256,10 @@ export function PassengerChart() {
                 direction: "rtl",
               }}
             />
-            <Bar dataKey="students" name="الطلاب" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="trips" name="الرحلات" fill="var(--primary)" radius={[4, 4, 0, 0]} />
             <Bar
-              dataKey="staff"
-              name="هيئة التدريس والموظفون"
+              dataKey="completed"
+              name="رحلات مكتملة"
               fill="var(--info)"
               radius={[4, 4, 0, 0]}
             />

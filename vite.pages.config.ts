@@ -3,7 +3,11 @@ import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 import tailwindcss from "@tailwindcss/vite";
 
-const base = process.env.VERCEL ? "/" : "/arabic-bus-fleet-atlas/";
+// GitHub Pages serves the app from a project path; a standalone host (Vercel,
+// Render) serves it from the root, so the build must not hard-code the path.
+const standalone =
+  Boolean(process.env.VERCEL) || Boolean(process.env.RENDER) || process.env.BASE_PATH === "/";
+const base = standalone ? "/" : "/arabic-bus-fleet-atlas/";
 
 export default defineConfig({
   base,
