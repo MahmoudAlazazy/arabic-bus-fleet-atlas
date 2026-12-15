@@ -1,0 +1,10 @@
+import { chromium } from "playwright-core";
+const BASE = "http://localhost:5199/arabic-bus-fleet-atlas";
+const out = process.argv[2] ?? "/tmp/login_before.png";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await page.goto(BASE + "/", { waitUntil: "networkidle" });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: out });
+console.log("wrote", out);
+await browser.close();
