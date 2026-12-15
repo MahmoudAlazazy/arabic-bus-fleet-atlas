@@ -1,0 +1,42 @@
+import { chromium } from 'playwright-core';
+const base = 'https://wasalni-fleet-console.onrender.com';
+const api = 'https://wasalni-api-65v8.onrender.com/api/v1';
+const login = await (await fetch(api + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@wasalni.local', password: 'Wasalni!2026' }) })).json();
+const tok = login.data.access_token;
+const auth = { authorization: 'Bearer ' + tok, 'content-type': 'application/json' };
+const made = await (await fetch(api + '/admin/vehicles', { method: 'POST', headers: auth, body: JSON.stringify({ plate_number: 'و ي ب 1001', model: 'اختبار الواجهة', capacity: 11 }) })).json();
+const vid = made.data.vehicle.id;
+console.log('created test vehicle', vid.slice(0, 8));
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+page.setDefaultTimeout(20000);
+await page.goto(base + '/', { waitUntil: 'load' }); await page.waitForTimeout(2500);
+if (await page.locator('#signin-email').count()) {
+  await page.click('#signin-email'); await page.keyboard.type('admin@wasalni.local');
+  await page.click('#signin-password'); await page.keyboard.type('Wasalni!2026');
+  await page.click('.signin-submit'); await page.waitForTimeout(6000);
+}
+await page.goto(base + '/fleet', { waitUntil: 'load' }); await page.waitForTimeout(5000);
+await page.fill('#fleet-table-search', 'و ي ب 1001'); await page.waitForTimeout(1200);
+await page.locator('button[aria-label^="تفاصيل"]').first().click(); await page.waitForTimeout(1500);
+await page.click('button:has-text("تعديل بيانات الحافلة")'); await page.waitForTimeout(1000);
+await page.fill('input[name="plate"]', 'و ي ب 2002');
+await page.fill('input[name="seats"]', '16');
+await page.click('button:has-text("حفظ التعديل")'); await page.waitForTimeout(4000);
+let list = await (await fetch(api + '/admin/vehicles', { headers: auth })).json();
+console.log('after UI edit:', JSON.stringify(list.data.items.filter(v => v.id === vid).map(v => [v.plate_number, v.capacity])));
+await page.fill('#fleet-table-search', 'و ي ب 2002'); await page.waitForTimeout(1500);
+await page.locator('button[aria-label^="تفاصيل"]').first().click(); await page.waitForTimeout(1500);
+await page.click('button:has-text("حذف الحافلة")'); await page.waitForTimeout(800);
+await page.click('button:has-text("تأكيد الحذف")'); await page.waitForTimeout(4000);
+list = await (await fetch(api + '/admin/vehicles', { headers: auth })).json();
+console.log('after UI delete, count:', list.data.items.length, '| test vehicle still there:', list.data.items.some(v => v.id === vid));
+// refusal path: the bus with the live trip
+await page.fill('#fleet-table-search', 'أ ب ج 1234'); await page.waitForTimeout(1500);
+await page.locator('button[aria-label^="تفاصيل"]').first().click(); await page.waitForTimeout(1500);
+await page.click('button:has-text("حذف الحافلة")'); await page.waitForTimeout(800);
+await page.click('button:has-text("تأكيد الحذف")'); await page.waitForTimeout(4000);
+const toast = await page.locator('[data-sonner-toast]').last().innerText().catch(() => 'none');
+console.log('refusal toast on the bus with a live trip:', JSON.stringify(toast));
+await page.screenshot({ path: '/downloads/fleet-delete-refused.png' });
+await browser.close();

@@ -162,33 +162,45 @@ export function busCode(id: string): string {
   return id.replace(/[^0-9a-zA-Z]/g, "").slice(0, 8).toUpperCase();
 }
 
-function busStatus(item: ApiFleetItem): BusStatus {
-  if (item.is_online !== true) return "offline";
-  return item.trip?.id ? "active" : "available";
+function busStatus(
+  vehicle: ApiVehicle,
+  live: ApiFleetItem | undefined,
+  hasTrip: boolean,
+): BusStatus {
+  if (hasTrip) return "active";
+  if (vehicle.is_active === false) return "maintenance";
+  if (!live?.driver) return "available";
+  return live.is_online === true ? "available" : "offline";
 }
 
-/** One row of the live fleet, in the shape the screens already draw. */
-export function toBusRecord(item: ApiFleetItem, index: number, seatsTaken?: number): BusRecord {
-  const trip = item.trip ?? null;
-  const vehicle = item.vehicle ?? null;
-  const id = vehicle?.id ?? trip?.id ?? `row-${index}`;
+/**
+ * One row of the fleet, in the shape the screens already draw. The vehicle list
+ * is the fleet; the live endpoint only carries the drivers that are running, so
+ * a bus with no driver still gets a row here.
+ */
+export function toBusRecord(
+  vehicle: ApiVehicle,
+  live?: ApiFleetItem,
+  seatsTaken?: number,
+): BusRecord {
+  const trip = live?.trip ?? null;
   return {
-    id,
-    code: busCode(id),
+    id: vehicle.id,
+    code: busCode(vehicle.id),
     tripId: trip?.id ?? null,
     tripStatus: trip?.status ?? null,
-    plate: text(vehicle?.plate_number, "بدون لوحة"),
-    model: text(vehicle?.model),
-    driver: text(item.driver?.full_name, "بدون سائق"),
-    driverId: item.driver?.id ?? null,
+    plate: text(vehicle.plate_number, "بدون لوحة"),
+    model: text(vehicle.model),
+    driver: text(live?.driver?.full_name ?? vehicle.driver?.full_name, "بدون سائق"),
+    driverId: live?.driver?.id ?? vehicle.driver?.id ?? null,
     route: text(trip?.route_code ?? trip?.route_name),
     routeName: text(trip?.route_name ?? trip?.route_code),
-    status: busStatus(item),
-    seats: number(vehicle?.capacity),
+    status: busStatus(vehicle, live, Boolean(trip?.id)),
+    seats: number(vehicle.capacity),
     passengers: number(seatsTaken),
-    lat: number(item.position?.lat),
-    lng: number(item.position?.lng),
-    updatedAt: item.position?.updated_at ?? null,
+    lat: number(live?.position?.lat),
+    lng: number(live?.position?.lng),
+    updatedAt: live?.position?.updated_at ?? null,
   };
 }
 
@@ -226,10 +238,11 @@ type ApiOverview = {
 
 /** The live fleet and the counters for the top of the dashboard. */
 export async function loadFleet(): Promise<FleetSnapshot> {
-  const [fleet, overview, trips] = await Promise.all([
+  const [fleet, overview, trips, vehicles] = await Promise.all([
     api.get<List<ApiFleetItem>>("/admin/fleet/live"),
     api.get<ApiOverview>("/admin/overview"),
     api.get<List<ApiTrip>>("/admin/trips"),
+    api.get<List<ApiVehicle>>("/admin/vehicles"),
   ]);
   // The live endpoint carries the trip but not how many seats are taken, so the
   // seat counts come from the trips list and are joined on the trip id.
@@ -237,13 +250,21 @@ export async function loadFleet(): Promise<FleetSnapshot> {
   for (const trip of trips.items ?? []) {
     if (trip?.id) seatsByTrip.set(trip.id, number(trip.seats_taken));
   }
-  // The live endpoint lists one row per driver; only the rows that carry a
-  // vehicle are buses in the fleet.
-  const buses = (fleet.items ?? [])
-    .filter((item) => Boolean(item.vehicle?.id))
-    .map((item, index) =>
-      toBusRecord(item, index, item.trip?.id ? seatsByTrip.get(item.trip.id) : undefined),
+  // The live endpoint lists one row per driver, and only while that driver is
+  // attached to a vehicle. The fleet itself is the vehicle list, so a bus that
+  // has just been added (and has no driver yet) still gets a row.
+  const liveByVehicle = new Map<string, ApiFleetItem>();
+  for (const item of fleet.items ?? []) {
+    if (item.vehicle?.id) liveByVehicle.set(item.vehicle.id, item);
+  }
+  const buses = (vehicles.items ?? []).map((vehicle) => {
+    const live = liveByVehicle.get(vehicle.id);
+    return toBusRecord(
+      vehicle,
+      live,
+      live?.trip?.id ? seatsByTrip.get(live.trip.id) : undefined,
     );
+  });
   const counts = overview.counts ?? {};
   return {
     buses,

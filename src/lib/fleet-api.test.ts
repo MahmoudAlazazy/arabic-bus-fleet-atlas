@@ -7,14 +7,14 @@ import { loadDrivers, loadFleet, loadRoutes, toBusRecord } from "./fleet-api";
 describe("fleet api against the live API", () => {
   it("maps one fleet row without inventing anything", () => {
     const bus = toBusRecord(
+      { id: "v1", plate_number: "أ ب ج 1234", capacity: 14, model: "تويوتا كوستر" },
       {
         driver: { id: "d1", full_name: "أحمد محمد علي" },
-        vehicle: { id: "v1", plate_number: "أ ب ج 1234", capacity: 14, model: "تويوتا كوستر" },
+        vehicle: { id: "v1", plate_number: "أ ب ج 1234", capacity: 14 },
         is_online: true,
         position: { lat: "26.55", lng: 31.69, updated_at: "2026-12-15T03:44:00.197Z" },
         trip: { id: "t1", status: "active", route_code: "R1", route_name: "خط الجامعة" },
       },
-      0,
       5,
     );
     expect(bus.plate).toBe("أ ب ج 1234");
@@ -28,12 +28,10 @@ describe("fleet api against the live API", () => {
   });
 
   it("marks a bus with no live trip as available, not active", () => {
-    const bus = toBusRecord(
-      { vehicle: { id: "v2", plate_number: "د ه و 5678", capacity: 20 }, is_online: true, trip: null },
-      1,
-    );
+    const bus = toBusRecord({ id: "v2", plate_number: "د ه و 5678", capacity: 20 });
     expect(bus.status).toBe("available");
     expect(bus.driver).toBe("بدون سائق");
+    expect(bus.plate).toBe("د ه و 5678");
   });
 
   it("signs the admin in and loads the fleet and the counters", async () => {
