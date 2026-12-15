@@ -61,7 +61,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
                 dir="ltr"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="admin@wasalni.local"
+                placeholder="name@example.com"
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}

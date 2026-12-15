@@ -13,25 +13,7 @@
     <title>BusTrack</title>
     <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="pragma" content="no-cache" />
-    <script>
-      (function () {
-        var key = "wasalni-chunk-reload";
-        function recover() {
-          if (sessionStorage.getItem(key)) return;
-          sessionStorage.setItem(key, "1");
-          location.reload();
-        }
-        window.addEventListener("error", function (event) {
-          var target = event.target;
-          if (target && target.tagName === "SCRIPT") recover();
-        }, true);
-        window.addEventListener("unhandledrejection", function (event) {
-          var reason = String((event.reason && event.reason.message) || event.reason || "");
-          if (reason.indexOf("dynamically imported module") >= 0) recover();
-        });
-        window.addEventListener("load", function () { sessionStorage.removeItem(key); });
-      })();
-    </script>
+    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="root"></div>
