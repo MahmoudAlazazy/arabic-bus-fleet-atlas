@@ -449,6 +449,7 @@ const requestStatusLabels: Record<string, string> = {
   boarded: "على الحافلة",
   completed: "رحلة مكتملة",
   cancelled: "طلب ملغي",
+  declined: "رفضه السائق",
   expired: "انتهت مدة الطلب",
 };
 export function ActivityPanel() {
