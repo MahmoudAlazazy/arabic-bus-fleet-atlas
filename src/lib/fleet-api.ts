@@ -499,6 +499,19 @@ export async function addStation(input: {
   });
 }
 
+/** Renames a station, moves it, or changes its place in the order. */
+export async function updateStation(
+  stationId: string,
+  input: { name?: string; sequence?: number; lat?: number; lng?: number },
+) {
+  return api.patch(`/admin/stations/${stationId}`, {
+    ...(input.name ? { name: input.name } : {}),
+    ...(input.sequence ? { sequence: input.sequence } : {}),
+    ...(input.lat === undefined ? {} : { lat: input.lat }),
+    ...(input.lng === undefined ? {} : { lng: input.lng }),
+  });
+}
+
 export async function deleteStation(stationId: string) {
   return api.delete(`/admin/stations/${stationId}`);
 }

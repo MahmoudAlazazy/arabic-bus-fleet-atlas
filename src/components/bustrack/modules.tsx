@@ -29,9 +29,11 @@ import { FleetTable, MapPanel, RoutesPanel, ActivityPanel, AlertsPanel, Footer }
 import { TripChart, UtilizationChart, PassengerChart } from "./charts";
 import { moduleTitles, sinceLabel, timeLabel, dateLabel, statusLabels } from "@/lib/bustrack-data";
 import {
+  deleteStation,
   loadThreadMessages,
   sendThreadMessage,
   setUserSuspended,
+  updateStation,
   type ApiThreadMessage,
 } from "@/lib/fleet-api";
 import { exportReport } from "./dialogs";
@@ -143,72 +145,233 @@ function Drivers() {
 }
 function Stops() {
   const [route, setRoute] = useState("all");
-  const { routes } = useBusTrack();
+  const { routes, reload } = useBusTrack();
+  const [station, setStation] = useState<{
+    id: string;
+    name: string;
+    sequence: number;
+    lat: number;
+    lng: number;
+    routeName: string;
+  } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const rows = routes
+    .filter((r) => route === "all" || r.id === route)
+    .flatMap((r) =>
+      r.points.map((point, i) => ({
+        id: point.id,
+        name: point.name,
+        sequence: i + 1,
+        lat: point.lat,
+        lng: point.lng,
+        routeId: r.id,
+        routeName: r.name,
+        isActive: r.isActive,
+        last: i === r.points.length - 1,
+        first: i === 0,
+      })),
+    );
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!station) return;
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name") ?? "").trim();
+    const sequence = Number(data.get("position")) || station.sequence;
+    setBusy(true);
+    try {
+      await updateStation(station.id, {
+        ...(name ? { name } : {}),
+        ...(sequence > 0 ? { sequence } : {}),
+      });
+      toast.success("تم حفظ المحطة");
+      setEditing(false);
+      setStation(null);
+      reload();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أعدّل المحطة");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove() {
+    if (!station) return;
+    setBusy(true);
+    try {
+      await deleteStation(station.id);
+      toast.success("تم حذف المحطة");
+      setConfirming(false);
+      setStation(null);
+      reload();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أحذف المحطة");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <section className="panel">
-      <div className="panel-heading">
-        <h2>محطات شبكة النقل الجامعي</h2>
-        <select
-          id="stops-route-filter"
-          aria-label="تصفية المحطات حسب الخط"
-          className="bg-background border rounded-md p-2 text-xs"
-          value={route}
-          onChange={(e) => setRoute(e.target.value)}
-        >
-          <option value="all">جميع الخطوط</option>
-          {routes.map((r) => (
-            <option value={r.id} key={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>المحطة</th>
-              <th>الخط</th>
-              <th>الترتيب</th>
-              <th>نوع المحطة</th>
-              <th>الحالة</th>
-            </tr>
-          </thead>
-          <tbody>
-            {routes
-              .filter((r) => route === "all" || r.id === route)
-              .flatMap((r) =>
-                r.stops.map((s, i) => (
-                  <tr key={`${r.id}-${s}-${i}`}>
-                    <td>
-                      <span className="flex items-center gap-2">
-                        <MapPin size={15} className="text-primary" />
-                        {s}
-                      </span>
-                    </td>
-                    <td>{r.name}</td>
-                    <td>{i + 1}</td>
-                    <td>
-                      {i === 0
-                        ? "نقطة الانطلاق"
-                        : i === r.stops.length - 1
-                          ? "نقطة الوصول"
-                          : "محطة ثابتة"}
-                    </td>
-                    <td>
-                      <span className={`badge ${r.isActive ? "" : "offline"}`}>
-                        <i />
-                        {r.isActive ? "نشطة" : "موقوفة"}
-                      </span>
-                    </td>
-                  </tr>
-                )),
+    <>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>محطات شبكة النقل الجامعي</h2>
+          <select
+            id="stops-route-filter"
+            aria-label="تصفية المحطات حسب الخط"
+            className="bg-background border rounded-md p-2 text-xs"
+            value={route}
+            onChange={(e) => setRoute(e.target.value)}
+          >
+            <option value="all">جميع الخطوط</option>
+            {routes.map((r) => (
+              <option value={r.id} key={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>المحطة</th>
+                <th>الخط</th>
+                <th>الترتيب</th>
+                <th>نوع المحطة</th>
+                <th>الحالة</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} onClick={() => setStation(row)}>
+                  <td>
+                    <span className="flex items-center gap-2">
+                      <MapPin size={15} className="text-primary" />
+                      {row.name}
+                    </span>
+                  </td>
+                  <td>{row.routeName}</td>
+                  <td>{row.sequence}</td>
+                  <td>
+                    {row.first ? "نقطة الانطلاق" : row.last ? "نقطة الوصول" : "محطة ثابتة"}
+                  </td>
+                  <td>
+                    <span className={`badge ${row.isActive ? "" : "offline"}`}>
+                      <i />
+                      {row.isActive ? "نشطة" : "موقوفة"}
+                    </span>
+                  </td>
+                  <td>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6"
+                      aria-label={`تفاصيل المحطة ${row.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setStation(row);
+                      }}
+                    >
+                      <MoreHorizontal size={16} />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && <div className="empty-state">لا توجد محطات على السيرفر بعد</div>}
+        </div>
+      </section>
+      <Dialog
+        open={!!station}
+        onOpenChange={(open) => {
+          if (!open) {
+            setStation(null);
+            setEditing(false);
+            setConfirming(false);
+          }
+        }}
+      >
+        <DialogContent dir="rtl">
+          <DialogTitle className="text-right mt-2 flex items-center gap-2">
+            <MapPin className="text-primary" />
+            محطة {station?.name}
+          </DialogTitle>
+          <DialogDescription className="text-right">الخط والترتيب على السيرفر</DialogDescription>
+          {station && (
+            <>
+              <div className="detail-grid">
+                <div>
+                  <span>الخط</span>
+                  <strong>{station.routeName}</strong>
+                </div>
+                <div>
+                  <span>الترتيب</span>
+                  <strong>{station.sequence}</strong>
+                </div>
+                <div>
+                  <span>الموقع</span>
+                  <strong dir="ltr">
+                    {station.lat.toFixed(5)}, {station.lng.toFixed(5)}
+                  </strong>
+                </div>
+              </div>
+              {editing ? (
+                <form className="grid gap-3" onSubmit={save}>
+                  <label className="field">
+                    اسم المحطة
+                    <input name="name" defaultValue={station.name} required />
+                  </label>
+                  <label className="field">
+                    الترتيب
+                    <input
+                      name="position"
+                      type="number"
+                      min="1"
+                      defaultValue={station.sequence}
+                      required
+                    />
+                  </label>
+                  <div className="flex gap-2">
+                    <Button type="submit" className="flex-1" disabled={busy}>
+                      <Check />
+                      {busy ? "بيحفظ..." : "حفظ التعديل"}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setEditing(false)}>
+                      إلغاء
+                    </Button>
+                  </div>
+                </form>
+              ) : confirming ? (
+                <div className="grid gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    حذف المحطة {station.name} من {station.routeName}. لو السيرفر رافض، السبب هيظهر هنا.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="destructive" className="flex-1" disabled={busy} onClick={() => void remove()}>
+                      تأكيد الحذف
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+                      إلغاء
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    تعديل المحطة
+                  </Button>
+                  <Button variant="destructive" onClick={() => setConfirming(true)}>
+                    حذف المحطة
+                  </Button>
+                </div>
               )}
-          </tbody>
-        </table>
-        {!routes.length && <div className="empty-state">لا توجد محطات على السيرفر بعد</div>}
-      </div>
-    </section>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 function Users({ module }: { module: string }) {
