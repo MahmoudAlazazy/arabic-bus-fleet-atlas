@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { type BusRecord, type RouteRecord } from "@/lib/bustrack-data";
-import { hasToken, setToken } from "@/lib/api-client";
+import { restoreSession, signOut as endSession } from "@/lib/api-client";
 import {
   loadApplications,
   loadDrivers,
@@ -86,7 +86,22 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<ApiMe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [signedIn, setSignedIn] = useState(() => hasToken());
+  // A remembered session is restored before the first paint, so a returning
+  // admin lands on the dashboard instead of the form.
+  const [signedIn, setSignedIn] = useState(false);
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    void restoreSession().then((restored) => {
+      if (!alive) return;
+      setSignedIn(restored);
+      setBooting(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const reloadNotifications = useCallback(async () => {
     const result = await loadNotifications();
@@ -152,7 +167,7 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
   }, [signedIn, load]);
 
   const signOut = useCallback(async () => {
-    setToken(null);
+    await endSession();
     setSignedIn(false);
   }, []);
 
@@ -214,6 +229,10 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
       signOut,
     ],
   );
+  if (booting) {
+    // Same background as the sign-in card, so nothing flashes white.
+    return <div className="signin-root" aria-busy="true" />;
+  }
   if (!signedIn) {
     return <SignIn onSignedIn={() => setSignedIn(true)} />;
   }
