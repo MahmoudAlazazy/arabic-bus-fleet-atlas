@@ -4,7 +4,18 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useBusTrack } from "./context";
-import { routes, statusLabels, assignDriver, changePassengers, occupancyLabel, type BusRecord } from "@/lib/bustrack-data";
+import { statusLabels, occupancyLabel, type BusRecord } from "@/lib/bustrack-data";
+import {
+  addStation,
+  addVehicle,
+  alightPassenger,
+  approveApplication,
+  assignDriverToRoute,
+  boardPassenger,
+  createRoute,
+  rejectApplication,
+  setUserSuspended,
+} from "@/lib/fleet-api";
 import busPhoto from "@/assets/Bus.jpg";
 export function exportReport(buses: BusRecord[]) {
   const fix = (v: string) => {
@@ -156,7 +167,8 @@ export function ActionDialogs() {
     action,
     setAction,
     buses,
-    setBuses,
+    drivers,
+    reload,
     details,
     setDetails,
     driverNames,
@@ -173,39 +185,63 @@ export function ActionDialogs() {
     route: "إضافة خط نقل",
     stop: "إضافة محطة",
   };
-  function submit(e: React.FormEvent<HTMLFormElement>) {
+  /** Runs one admin action on the API and reloads the screens from it. */
+  async function run(label: string, work: () => Promise<unknown>, success: string) {
+    try {
+      await work();
+      toast.success(success);
+      setAction(null);
+      reload();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : `مش قادر أنفذ: ${label}`);
+    }
+  }
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     if (action === "bus") {
-      const id = String(data.get("id")).trim().toUpperCase();
-      if (buses.some((b) => b.id === id)) {
-        toast.error("رقم الحافلة موجود بالفعل");
-        return;
-      }
-      setBuses((prev) => [
-        ...prev,
-        {
-          id,
-          plate: String(data.get("plate")),
-          driver: "غير معين",
-          route: String(data.get("route")),
-          status: "available",
-          seats: Number(data.get("seats")),
-          passengers: 0,
-          lat: 30.016,
-          lng: 31.21,
+      const plate = String(data.get("plate")).trim();
+      await run(
+        "إضافة حافلة",
+        () => {
+          const capacity = Number(data.get("seats")) || 0;
+          return addVehicle({ plateNumber: plate, ...(capacity > 0 ? { capacity } : {}) });
         },
-      ]);
-      toast.success(`تمت إضافة الحافلة ${id}`);
+        `تمت إضافة الحافلة ${plate}`,
+      );
+      return;
     }
     if (action === "driver") {
-      const name = String(data.get("name")).trim();
-      setDriverNames((prev) => [...prev, name]);
-      toast.success(`تمت إضافة السائق ${name}`);
+      // Drivers create their own account in the driver app and land here after
+      // review; the dashboard cannot invent one for them.
+      toast.info("السائق بيسجل من تطبيق السائق، وبعد المراجعة بيظهر هنا");
+      setAction(null);
+      return;
     }
     if (action === "assign") {
-      setBuses((prev) => assignDriver(prev, String(data.get("bus")), String(data.get("driver"))));
-      toast.success("تم تعيين السائق للحافلة بنجاح");
+      const busId = String(data.get("bus"));
+      const bus = buses.find((b) => b.id === busId);
+      const driver = drivers.find((d) => d.name === String(data.get("driver")));
+      const route = routes.find((r) => r.id === bus?.route) ?? routes[0];
+      if (!bus) {
+        toast.error("اختار حافلة");
+        return;
+      }
+      if (!driver) {
+        toast.error("اختار سائق مسجل");
+        return;
+      }
+      if (!route?.apiId) {
+        toast.error("اختار خط للحافلة الأول");
+        return;
+      }
+      await run(
+        "تعيين سائق",
+        () => assignDriverToRoute({ routeId: route.apiId!, driverId: driver.id, vehicleId: bus.id }),
+        `تم تعيين ${driver.name} على ${route.name}`,
+      );
+      return;
     }
     if (action === "report") {
       setReportReady(true);
@@ -217,49 +253,37 @@ export function ActionDialogs() {
         toast.error("رقم الخط موجود بالفعل");
         return;
       }
-      const stops = String(data.get("stops"))
-        .split("\n")
-        .map((stop) => stop.trim())
-        .filter(Boolean);
-      if (stops.length < 2) {
-        toast.error("أدخل محطتين على الأقل");
-        return;
-      }
       const from = String(data.get("from")).trim();
       const to = String(data.get("to")).trim();
-      setRoutes((prev) => [
-        ...prev,
-        {
-          id,
-          name: `${from} – ${to}`,
-          from,
-          to,
-          stops,
-          buses: 0,
-          active: 0,
-          duration: Number(data.get("duration")) || 30,
-          color: "orange",
-        },
-      ]);
-      toast.success(`تمت إضافة الخط ${id} بالمحطات المحددة`);
+      await run(
+        "إضافة خط",
+        () => createRoute({ name: `${from} – ${to}`, code: id, from, to }),
+        `تمت إضافة الخط ${id}`,
+      );
+      return;
     }
     if (action === "stop") {
       const routeId = String(data.get("route"));
       const name = String(data.get("name")).trim();
       const position = Number(data.get("position"));
-      if (routes.some((r) => r.stops.some((stop) => stop === name))) {
-        toast.error("اسم المحطة موجود بالفعل");
+      const route = routes.find((r) => r.id === routeId);
+      if (!route?.apiId) {
+        toast.error("اختار خط");
         return;
       }
-      setRoutes((prev) =>
-        prev.map((r) => {
-          if (r.id !== routeId) return r;
-          const stops = [...r.stops];
-          stops.splice(Math.max(0, Math.min(position - 1, stops.length)), 0, name);
-          return { ...r, stops };
-        }),
+      await run(
+        "إضافة محطة",
+        () =>
+          addStation({
+            routeId: route.apiId!,
+            name,
+            lat: Number(data.get("lat")) || 0,
+            lng: Number(data.get("lng")) || 0,
+            sequence: Number.isFinite(position) && position > 0 ? position : 1,
+          }),
+        `تمت إضافة المحطة ${name}`,
       );
-      toast.success(`تمت إضافة المحطة ${name}`);
+      return;
     }
     setAction(null);
   }
@@ -563,11 +587,24 @@ export function ActionDialogs() {
 }
 
 function PassengerCounter({ busId }: { busId: string }) {
-  const { buses, setBuses } = useBusTrack();
+  const { buses, reload } = useBusTrack();
   const bus = buses.find((b) => b.id === busId);
   if (!bus) return null;
   const full = bus.passengers >= bus.seats;
-  const change = (delta: number) => setBuses((prev) => changePassengers(prev, busId, delta));
+  const tripId = bus.tripId;
+  async function change(delta: number) {
+    if (!tripId) {
+      toast.error("الحافلة مش على رحلة دلوقتي");
+      return;
+    }
+    try {
+      if (delta > 0) await boardPassenger(tripId);
+      else await alightPassenger(tripId);
+      reload();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : "مش قادر أعدل عدد الركاب");
+    }
+  }
   return (
     <div className="col-span-full">
       <span>الركاب حاليًا</span>

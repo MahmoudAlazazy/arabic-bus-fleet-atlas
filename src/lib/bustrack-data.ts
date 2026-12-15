@@ -2,6 +2,8 @@ export type BusStatus = "active" | "available" | "maintenance" | "offline";
 export type BusStatusFilter = BusStatus | "all";
 export type BusRecord = {
   id: string;
+  /** The live trip this bus is running, when it has one. */
+  tripId?: string;
   plate: string;
   driver: string;
   route: string;
@@ -97,6 +99,8 @@ export const initialBuses: BusRecord[] = [
 ];
 export type RouteRecord = {
   id: string;
+  /** The route's own id on the API; the id above is the code the screens show. */
+  apiId?: string;
   name: string;
   from: string;
   to: string;

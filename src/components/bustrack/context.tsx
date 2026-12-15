@@ -9,7 +9,13 @@ import {
 } from "react";
 import { type BusRecord, type RouteRecord } from "@/lib/bustrack-data";
 import { hasToken } from "@/lib/api-client";
-import { loadFleet, loadRoutes, type FleetSnapshot } from "@/lib/fleet-api";
+import {
+  loadDrivers,
+  loadFleet,
+  loadRoutes,
+  type AdminDriver,
+  type FleetSnapshot,
+} from "@/lib/fleet-api";
 import { SignIn } from "./sign-in";
 export type ActionKind = "bus" | "driver" | "assign" | "report" | "route" | "stop" | null;
 type Context = {
@@ -26,6 +32,7 @@ type Context = {
   routes: RouteRecord[];
   setRoutes: React.Dispatch<React.SetStateAction<RouteRecord[]>>;
   metrics: FleetSnapshot["metrics"] | null;
+  drivers: AdminDriver[];
   loading: boolean;
   error: string | null;
   reload: () => void;
@@ -41,6 +48,7 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
   const [driverNames, setDriverNames] = useState<string[]>([]);
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
   const [metrics, setMetrics] = useState<FleetSnapshot["metrics"] | null>(null);
+  const [drivers, setDrivers] = useState<AdminDriver[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(() => hasToken());
@@ -49,11 +57,16 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      const [snapshot, loadedRoutes] = await Promise.all([loadFleet(), loadRoutes()]);
+      const [snapshot, loadedRoutes, loadedDrivers] = await Promise.all([
+        loadFleet(),
+        loadRoutes(),
+        loadDrivers(),
+      ]);
       setBuses(snapshot.buses);
       setMetrics(snapshot.metrics);
-      setDriverNames(snapshot.buses.map((bus) => bus.driver));
+      setDriverNames(loadedDrivers.map((driver) => driver.name));
       setRoutes(loadedRoutes);
+      setDrivers(loadedDrivers);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "مش قادر أجيب بيانات الأسطول");
     } finally {
@@ -83,11 +96,12 @@ export function BusTrackProvider({ children }: { children: ReactNode }) {
       routes,
       setRoutes,
       metrics,
+      drivers,
       loading,
       error,
       reload: () => void load(),
     }),
-    [buses, query, action, details, driverNames, routes, metrics, loading, error, load],
+    [buses, query, action, details, driverNames, routes, metrics, drivers, loading, error, load],
   );
   return <BusTrackContext.Provider value={value}>{children}</BusTrackContext.Provider>;
 }
